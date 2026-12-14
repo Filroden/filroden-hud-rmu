@@ -1,6 +1,6 @@
 /**
  * The portrait's view model: the token's image and name, the level badge, the HP and PP bars,
- * and the key numbers (DB, BMR, initiative in combat, penalty), each with its tooltip.
+ * and the key numbers (DB, BMR, penalty), each with its tooltip.
  *
  * Every value is read from the actor's derived data, so the extended data must have been
  * derived first.
@@ -153,35 +153,6 @@ function movementStat(system) {
 }
 
 /**
- * The token's combatant in the combat the user is viewing, if any.
- * @param {Token} token
- * @returns {Combatant|null}
- */
-function tokenCombatant(token) {
-    const combat = game.combat;
-    if (!combat) return null;
-    return combat.combatants.find((combatant) => combatant.tokenId === token.id && combatant.sceneId === token.scene?.id) ?? null;
-}
-
-/**
- * The initiative the token's combatant rolled this round, or null out of combat and until it
- * is rolled. The system adds the initiative bonus into the roll, so the bonus itself is not
- * shown.
- * @param {Token} token
- * @returns {object|null}
- */
-function initiativeStat(token) {
-    const initiative = numberOrNull(tokenCombatant(token)?.initiative);
-    if (initiative === null) return null;
-    return {
-        id: "initiative",
-        label: game.i18n.localize(`${I18N_PREFIX}.Term.InitiativeShort`),
-        value: String(initiative),
-        tooltip: buildTooltip({ title: game.i18n.localize(`${I18N_PREFIX}.Tooltip.InitiativeRolled`), value: String(initiative) }),
-    };
-}
-
-/**
  * The injury penalty, which applies to every roll, with its parts in the tooltip and the
  * manoeuvre penalty total on a line of its own (that one applies to manoeuvres only, so it is
  * not added in).
@@ -234,6 +205,6 @@ export function buildPortrait(token) {
         levelTooltip: level === null ? "" : buildTooltip({ title: game.i18n.format(`${I18N_PREFIX}.Portrait.Level`, { level }) }),
         hp: hitPointsBar(system),
         pp: powerPointsBar(system),
-        stats: [defensiveBonusStat(system), movementStat(system), initiativeStat(token), penaltyStat(system)].filter(Boolean),
+        stats: [defensiveBonusStat(system), movementStat(system), penaltyStat(system)].filter(Boolean),
     };
 }

@@ -61,8 +61,8 @@ function owningActor(document) {
  *
  * Changes to documents are only acted on when they belong to the token or actor the HUD shows,
  * or (for a player with no token controlled) could make their assigned character's token
- * appear. Selection, scene and combat changes always refresh, since they can change which token
- * is shown or the portrait's initiative.
+ * appear. Selection and scene changes always refresh, since they can change which token is
+ * shown.
  * @param {object} hud
  * @param {Function} hud.scheduleRefresh - The HUD's debounced refresh.
  * @param {Function} hud.isShowingActor - Whether an actor is the one the HUD shows.
@@ -76,9 +76,6 @@ export function registerRefreshHooks(hud) {
     const refreshForOwnedDocument = (document) => refreshForActor(owningActor(document));
 
     for (const hook of ["controlToken", "canvasReady", "deleteToken"]) Hooks.on(hook, refresh);
-    for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) {
-        Hooks.on(hook, refresh);
-    }
     Hooks.on("updateActor", refreshForActor);
     for (const hook of ["createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
         Hooks.on(hook, refreshForOwnedDocument);
