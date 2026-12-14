@@ -178,9 +178,11 @@ function totalObTerm() {
  * @param {object} attack
  * @param {string} name - The name shown on the tile.
  * @param {boolean} equipped
+ * @param {boolean} hasItem - Whether the attack is made with one of the actor's items, which
+ *   gives the tile a right-click menu.
  * @returns {string}
  */
-function attackTooltip(attack, name, equipped) {
+function attackTooltip(attack, name, equipped, hasItem) {
     return buildTooltip({
         title: name,
         value: formatBonus(attack.totalBonus),
@@ -196,7 +198,7 @@ function attackTooltip(attack, name, equipped) {
             { label: game.i18n.localize(`${I18N_PREFIX}.Term.ItemBonus`), value: attack.itemBonus, format: ROW_FORMAT.BONUS },
         ],
         note: equipped ? undefined : game.i18n.localize(`${I18N_PREFIX}.Tooltip.NotEquipped`),
-        hint: game.i18n.localize(`${I18N_PREFIX}.Tooltip.ClickToRoll`),
+        hint: game.i18n.localize(`${I18N_PREFIX}.Tooltip.${hasItem ? "ClickToRollOrMenu" : "ClickToRoll"}`),
     });
 }
 
@@ -222,7 +224,7 @@ function toTile(attack, duplicateNames, actor) {
     const baseName = attackName(attack);
     const name = duplicateNames.has(baseName) && attack.handed ? `${baseName} (${attack.handed})` : baseName;
     const equipped = isAttackEquipped(attack);
-    const itemId = attackItemId(attack);
+    const itemId = getActorItem(actor, attackItemId(attack)) ? attackItemId(attack) : null;
     return {
         id: attackKey(attack),
         kind: TILE_KIND.attack,
@@ -232,8 +234,8 @@ function toTile(attack, duplicateNames, actor) {
         valueLabel: totalObTerm(),
         off: !equipped,
         unranked: false,
-        tooltip: attackTooltip(attack, name, equipped),
-        itemId: getActorItem(actor, itemId) ? itemId : null,
+        tooltip: attackTooltip(attack, name, equipped, Boolean(itemId)),
+        itemId,
         sort: name,
     };
 }

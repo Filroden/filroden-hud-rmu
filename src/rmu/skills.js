@@ -128,7 +128,8 @@ export function totalBonusTerm() {
  */
 function skillDetail(system, category) {
     const ranks = Number(system._totalRanks) || 0;
-    return game.i18n.format(`${I18N_PREFIX}.Detail.SkillRanks`, { category, ranks });
+    const key = ranks === 1 ? "Detail.SkillRank" : "Detail.SkillRanks";
+    return game.i18n.format(`${I18N_PREFIX}.${key}`, { category, ranks });
 }
 
 /**

@@ -24,6 +24,7 @@ export const TEMPLATE = Object.freeze({
     tray: `${TEMPLATE_ROOT}/parts/tray.hbs`,
     portrait: `${TEMPLATE_ROOT}/parts/portrait.hbs`,
     rail: `${TEMPLATE_ROOT}/parts/rail.hbs`,
+    tile: `${TEMPLATE_ROOT}/parts/tile.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -43,10 +44,22 @@ export const ID_SEPARATOR = ">";
 /**
  * The trays the Actions rail opens, in the rail's order. The icon names a class in the module
  * stylesheet that draws the icon.
+ *
+ * A tray whose groups are chosen (chosenGroup) shows one group at a time, picked with chips and
+ * paged, because it is too long to show whole without a scroll bar; the others show every
+ * group at once. A searchable tray has a search box, and a tray with rankedFilter offers the
+ * Ranked only toggle, which hides tiles marked unranked.
  */
 export const TRAY = Object.freeze({
     attacks: { id: "attacks", nameKey: `${I18N_PREFIX}.Tray.Attacks`, icon: "swords" },
-    skills: { id: "skills", nameKey: `${I18N_PREFIX}.Tray.Skills`, icon: "psychology" },
+    skills: {
+        id: "skills",
+        nameKey: `${I18N_PREFIX}.Tray.Skills`,
+        icon: "psychology",
+        chosenGroup: true,
+        searchable: true,
+        rankedFilter: true,
+    },
     misc: { id: "misc", nameKey: `${I18N_PREFIX}.Tray.Misc`, icon: "more-horiz" },
 });
 

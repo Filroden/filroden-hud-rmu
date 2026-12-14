@@ -27,7 +27,7 @@ Hooks.once("init", () => {
         onResetPosition: () => hud?.resetPosition(),
     });
     registerKeybindings({ onCloseTray: () => hud?.closeTray() ?? false });
-    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail]);
+    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile]);
 });
 
 Hooks.once("ready", () => {

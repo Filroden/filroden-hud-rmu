@@ -83,6 +83,23 @@ export function isHudEnabled() {
 }
 
 /**
+ * Whether the Skills tray shows only skills with ranks.
+ * @returns {boolean}
+ */
+export function isRankedOnly() {
+    return readSetting(SETTING.rankedOnly, false) === true;
+}
+
+/**
+ * Saves the Skills tray's Ranked only choice.
+ * @param {boolean} rankedOnly
+ * @returns {Promise<void>}
+ */
+export async function setRankedOnly(rankedOnly) {
+    await game.settings.set(MODULE_ID, SETTING.rankedOnly, Boolean(rankedOnly));
+}
+
+/**
  * The choices of a Configure Settings entry, localised.
  * @param {object} values - An object whose values are the choices.
  * @param {string} keyPrefix - Language key prefix of the choices' names.

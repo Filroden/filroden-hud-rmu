@@ -44,6 +44,32 @@
     mask-image: url("../assets/icons/more_horiz.svg");
 }
 
+.fhud-rmu-icon.search {
+    -webkit-mask-image: url("../assets/icons/search.svg");
+    mask-image: url("../assets/icons/search.svg");
+}
+
+.fhud-rmu-icon.military-tech {
+    -webkit-mask-image: url("../assets/icons/military_tech.svg");
+    mask-image: url("../assets/icons/military_tech.svg");
+}
+
+.fhud-rmu-icon.chevron-left {
+    -webkit-mask-image: url("../assets/icons/chevron_left.svg");
+    mask-image: url("../assets/icons/chevron_left.svg");
+}
+
+.fhud-rmu-icon.chevron-right {
+    -webkit-mask-image: url("../assets/icons/chevron_right.svg");
+    mask-image: url("../assets/icons/chevron_right.svg");
+}
+
+/* The pager's chevrons point the way the page turns, so they mirror in right-to-left languages. */
+.fhud-rmu-icon.chevron-left:dir(rtl),
+.fhud-rmu-icon.chevron-right:dir(rtl) {
+    scale: -1 1;
+}
+
 /* ===================================================================
    --- THE HUD ---
    The application's own element is only a positioned frame: the
@@ -453,6 +479,235 @@
     margin-inline-start: auto;
     letter-spacing: 0;
     text-transform: none;
+}
+
+/* Tray head controls: the search box and the small icon buttons (Ranked only, the pager). */
+.fhud-rmu-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 5rem;
+    margin: 0;
+    padding: 0.15rem 0.35rem;
+    color: var(--fhud-rmu-text-muted);
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    cursor: text;
+}
+
+.fhud-rmu-search:focus-within {
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu-search .fhud-rmu-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* Foundry styles every text box; the search box takes the HUD's look instead. */
+.fhud-rmu .fhud-rmu-search-input {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--fhud-rmu-text-primary);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+}
+
+.fhud-rmu .fhud-rmu-search-input::placeholder {
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-small {
+    min-width: 1.6rem;
+    min-height: 1.6rem;
+    padding: 0.1rem;
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-small .fhud-rmu-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-small.on {
+    color: var(--fhud-rmu-accent-main);
+    background: var(--fhud-rmu-bg-highlight);
+}
+
+.fhud-rmu .fhud-rmu-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: transparent;
+}
+
+/* Chips: one per Skills category, with its count. */
+.fhud-rmu-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: var(--fhud-rmu-size-6);
+    border-block-end: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.15rem 0.45rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-10);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-secondary);
+    white-space: nowrap;
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-subtle);
+    border-radius: 1rem;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-chip:hover {
+    color: var(--fhud-rmu-text-primary);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-chip:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu .fhud-rmu-chip.active {
+    font-weight: 700;
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-highlight);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu-chip .fhud-rmu-count {
+    font-weight: 400;
+}
+
+/* Tiles, in a grid of the tray's columns. */
+.fhud-rmu-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--fhud-rmu-tray-columns), minmax(0, 1fr));
+    gap: 0.2rem;
+}
+
+.fhud-rmu-grid + .fhud-rmu-section-title,
+.fhud-rmu-pager + .fhud-rmu-section-title {
+    padding-block-start: 0.5rem;
+}
+
+.fhud-rmu .fhud-rmu-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: var(--fhud-rmu-tile-height, 2rem);
+    margin: 0;
+    padding: 0.15rem 0.4rem;
+    font: inherit;
+    line-height: var(--fhud-rmu-line-height-heading);
+    text-align: start;
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-subtle);
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-tile:hover {
+    background: var(--fhud-rmu-bg-hover);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-tile:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu-tile-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fhud-rmu-tile-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* The detail line shows only in search results, where tiles from different groups sit together. */
+.fhud-rmu-tile-detail {
+    display: none;
+    overflow: hidden;
+    font-size: var(--fhud-rmu-size-10);
+    color: var(--fhud-rmu-text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fhud-rmu-tray.searching .fhud-rmu-tile-detail {
+    display: block;
+}
+
+.fhud-rmu-tile-value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--fhud-rmu-accent-main);
+}
+
+/* An attack with a weapon that is not equipped: still listed, so it can be equipped from its menu. */
+.fhud-rmu .fhud-rmu-tile.off {
+    font-style: italic;
+    opacity: 0.55;
+}
+
+.fhud-rmu-tile.unranked .fhud-rmu-tile-name {
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding-block-start: 0.4rem;
+    font-size: var(--fhud-rmu-size-10);
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu-more,
+.fhud-rmu-empty {
+    text-align: center;
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu-more {
+    padding-block-start: 0.4rem;
+    font-size: var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu-empty {
+    padding: 1rem;
 }
 
 /* ===================================================================

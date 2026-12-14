@@ -1,16 +1,54 @@
 {{!--
-    The open tray: its title and its sections with their counts. The HUD places it beside the
-    bar, towards the middle of the screen. Hidden while no tray is open.
+    The open tray: a head (title, and for the Skills tray its search box and Ranked only
+    toggle), chips to choose a group (Skills categories), then sections of tiles with a pager
+    when a section has more than one page. The HUD places it beside the bar, towards the middle
+    of the screen. Hidden while no tray is open.
 --}}
-<div class="fhud-rmu-tray {{themeClasses}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{else}} hidden{{/if}}>
+<div class="fhud-rmu-tray {{themeClasses}}{{#if tray.searching}} searching{{/if}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{else}} hidden{{/if}}>
     {{#if tray}}
         <div class="fhud-rmu-tray-head">
             <span class="fhud-rmu-tray-title">{{tray.title}}</span>
+            {{#if tray.search}}
+                <label class="fhud-rmu-search">
+                    <span class="fhud-rmu-icon search" aria-hidden="true"></span>
+                    <input type="search" class="fhud-rmu-search-input" value="{{tray.search.value}}" placeholder="{{tray.search.placeholder}}" aria-label="{{tray.search.label}}" autocomplete="off" spellcheck="false">
+                </label>
+            {{/if}}
+            {{#if tray.rankedFilter}}
+                <button type="button" class="fhud-rmu-button fhud-rmu-small{{#if tray.rankedFilter.on}} on{{/if}}" data-action="toggleRankedOnly" aria-pressed="{{#if tray.rankedFilter.on}}true{{else}}false{{/if}}" aria-label="{{tray.rankedFilter.label}}" data-tooltip="{{tray.rankedFilter.tooltip}}" data-tooltip-class="{{tooltipClass}}">
+                    <span class="fhud-rmu-icon military-tech" aria-hidden="true"></span>
+                </button>
+            {{/if}}
         </div>
+        {{#if tray.chips.length}}
+            <div class="fhud-rmu-chips" role="tablist">
+                {{#each tray.chips}}
+                    <button type="button" class="fhud-rmu-chip{{#if active}} active{{/if}}" role="tab" aria-selected="{{#if active}}true{{else}}false{{/if}}" data-action="chooseGroup" data-group="{{id}}">{{name}}<span class="fhud-rmu-count">{{count}}</span></button>
+                {{/each}}
+            </div>
+        {{/if}}
         <div class="fhud-rmu-tray-body">
-            {{#each tray.groups}}
+            {{#each tray.sections}}
                 <div class="fhud-rmu-section-title">{{name}}<span class="fhud-rmu-count">{{count}}</span></div>
+                <div class="fhud-rmu-grid">
+                    {{#each tiles}}
+                        {{> "modules/filroden-hud-rmu/templates/parts/tile.hbs"}}
+                    {{/each}}
+                </div>
+                {{#if pager}}
+                    <div class="fhud-rmu-pager">
+                        <button type="button" class="fhud-rmu-button fhud-rmu-small" data-action="turnPage" data-step="-1" aria-label="{{@root.labels.previousPage}}"{{#unless pager.hasPrevious}} disabled{{/unless}}>
+                            <span class="fhud-rmu-icon chevron-left" aria-hidden="true"></span>
+                        </button>
+                        <span>{{pager.label}}</span>
+                        <button type="button" class="fhud-rmu-button fhud-rmu-small" data-action="turnPage" data-step="1" aria-label="{{@root.labels.nextPage}}"{{#unless pager.hasNext}} disabled{{/unless}}>
+                            <span class="fhud-rmu-icon chevron-right" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                {{/if}}
             {{/each}}
+            {{#if tray.more}}<div class="fhud-rmu-more">{{tray.more}}</div>{{/if}}
+            {{#if tray.empty}}<div class="fhud-rmu-empty">{{tray.empty}}</div>{{/if}}
         </div>
     {{/if}}
 </div>

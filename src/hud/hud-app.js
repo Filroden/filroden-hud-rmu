@@ -4,18 +4,21 @@
  *
  * It is created once, when the game is ready, and rendered or closed as the followed token
  * changes. It has two parts: "bar" (grip, portrait, rail) and "tray", so the tray can be
- * re-rendered on its own. Its place on screen is managed here rather than by Foundry's window
- * positioning: see placement.js for the rules.
+ * re-rendered on its own (typing in its search box, choosing a chip, turning a page). Its place
+ * on screen is managed here rather than by Foundry's window positioning: see placement.js for
+ * the rules.
  */
 
 import { HUE_CLASS, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CLASS, TOOLTIP_CLASS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { deriveExtendedData } from "../rmu/derive.js";
-import { getLayout, isHudEnabled, updateLayout } from "../settings.js";
+import { getLayout, isHudEnabled, isRankedOnly, setRankedOnly, updateLayout } from "../settings.js";
+import { useTile } from "./actions.js";
+import { createTileContextMenu } from "./context-menu.js";
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
-import { buildRail, buildTrayData, buildTrayFrame, trayHasTiles } from "./trays.js";
+import { buildRail, buildTrayData, buildTrayView, findTile, trayHasTiles } from "./trays.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -45,7 +48,14 @@ const SELECTOR = Object.freeze({
     bar: ".fhud-rmu-bar",
     grip: ".fhud-rmu-grip",
     tray: ".fhud-rmu-tray",
+    search: ".fhud-rmu-search-input",
 });
+
+/** The HUD's parts, for renders of only some of them. */
+const PART = Object.freeze({ bar: "bar", tray: "tray" });
+
+/** The key that clears the search box, or closes the tray when the box is empty. */
+const ESCAPE_KEY = "Escape";
 
 /** The id of the canvas element; a press on it closes an open tray. */
 const CANVAS_ELEMENT_ID = "board";
@@ -123,6 +133,10 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         actions: {
             openSheet: FilrodenHud.#onOpenSheet,
             toggleTray: FilrodenHud.#onToggleTray,
+            useTile: FilrodenHud.#onUseTile,
+            chooseGroup: FilrodenHud.#onChooseGroup,
+            turnPage: FilrodenHud.#onTurnPage,
+            toggleRankedOnly: FilrodenHud.#onToggleRankedOnly,
         },
     };
 
@@ -140,6 +154,24 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** The id of the open tray, or null. */
     #openTray = null;
+
+    /**
+     * The group chosen in each tray that shows one group at a time (the Skills tray's category),
+     * by actor and tray, so switching tokens and back keeps each actor's choice for the session.
+     */
+    #chosenGroups = new Map();
+
+    /** The open tray's page, from 0. */
+    #page = 0;
+
+    /** The open tray's search text. */
+    #search = "";
+
+    /**
+     * Where the caret was in the search box when a render began, or null when the box did not
+     * have focus. A render replaces the box, so focus and caret are put back afterwards.
+     */
+    #searchFocus = null;
 
     /** Counts refreshes, so a slow refresh that a newer one has overtaken does not render. */
     #refreshCount = 0;
@@ -167,15 +199,27 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         }
         await deriveExtendedData(token, token.actor);
         if (count !== this.#refreshCount) return;
+        if (token !== this.#token) {
+            this.#page = 0;
+            this.#search = "";
+        }
         this.#token = token;
         setTooltipTheme(hudThemeClasses());
         this.#trayData = buildTrayData(token.actor);
-        if (this.#openTray && !trayHasTiles(this.#trayData, this.#openTray)) this.#openTray = null;
+        if (this.#openTray && !trayHasTiles(this.#trayData, this.#openTray, isRankedOnly())) this.#resetTray();
         try {
             await this.render({ force: true });
         } catch (error) {
             console.error(`${LOG_PREFIX} The HUD could not be rendered:`, error);
         }
+    }
+
+    /**
+     * The token the HUD shows, or null while it is hidden.
+     * @returns {Token|null}
+     */
+    get shownToken() {
+        return this.#token;
     }
 
     /**
@@ -204,8 +248,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     closeTray() {
         if (!this.#openTray) return false;
-        this.#openTray = null;
-        this.#renderTrayParts();
+        this.#resetTray();
+        this.#renderParts(PART.bar, PART.tray);
         return true;
     }
 
@@ -247,6 +291,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const context = await super._prepareContext(options);
         const themeClasses = hudThemeClasses();
         setTooltipTheme(themeClasses);
+        const rankedOnly = isRankedOnly();
         return {
             ...context,
             themeClasses,
@@ -256,9 +301,25 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             gripLabel: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`),
             gripTooltip: buildTooltip({ title: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`) }),
             portrait: this.#token ? buildPortrait(this.#token) : null,
-            rail: buildRail(this.#trayData, this.#openTray),
-            tray: buildTrayFrame(this.#trayData, this.#openTray),
+            rail: buildRail(this.#trayData, this.#openTray, rankedOnly),
+            tray: this.#trayView(rankedOnly),
+            labels: {
+                previousPage: game.i18n.localize(`${I18N_PREFIX}.Tray.PreviousPage`),
+                nextPage: game.i18n.localize(`${I18N_PREFIX}.Tray.NextPage`),
+            },
         };
+    }
+
+    /** @override */
+    async _preRender(context, options) {
+        await super._preRender(context, options);
+        this.#searchFocus = this.#readSearchFocus();
+    }
+
+    /** @override */
+    async _onFirstRender(context, options) {
+        await super._onFirstRender(context, options);
+        createTileContextMenu(this, this.element);
     }
 
     /** @override */
@@ -266,8 +327,100 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         await super._onRender(context, options);
         this.#applyLayoutClasses();
         this.element.setAttribute("aria-label", context.hudLabel);
-        this.element.querySelector(SELECTOR.grip)?.addEventListener("pointerdown", (event) => this.#onGripPointerDown(event));
+        // Listeners go on the parts this render replaced; a part not re-rendered keeps its own.
+        const parts = options.parts ?? Object.values(PART);
+        if (parts.includes(PART.bar)) {
+            this.element.querySelector(SELECTOR.grip)?.addEventListener("pointerdown", (event) => this.#onGripPointerDown(event));
+        }
+        if (parts.includes(PART.tray)) this.#bindSearch();
         this.#place();
+    }
+
+    /**
+     * The open tray's view, keeping the group and page it actually shows (the asked-for ones
+     * may no longer exist after a change to the actor or the Ranked only toggle).
+     * @param {boolean} rankedOnly
+     * @returns {object|null}
+     */
+    #trayView(rankedOnly) {
+        const view = buildTrayView(this.#trayData, {
+            trayId: this.#openTray,
+            groupId: this.#chosenGroups.get(this.#groupKey()) ?? null,
+            page: this.#page,
+            search: this.#search,
+            rankedOnly,
+        });
+        if (!view) return null;
+        this.#page = view.page;
+        if (view.groupId) this.#chosenGroups.set(this.#groupKey(), view.groupId);
+        return view;
+    }
+
+    /**
+     * The key of the open tray's chosen group in #chosenGroups.
+     * @returns {string}
+     */
+    #groupKey() {
+        return `${this.#token?.actor?.id ?? ""}:${this.#openTray ?? ""}`;
+    }
+
+    /** Closes the tray in the HUD's state, forgetting its page and search (not its chosen group). */
+    #resetTray() {
+        this.#openTray = null;
+        this.#page = 0;
+        this.#search = "";
+    }
+
+    /**
+     * The caret in the search box, if the box has focus.
+     * @returns {{start: number|null, end: number|null}|null}
+     */
+    #readSearchFocus() {
+        const input = this.element?.querySelector(SELECTOR.search);
+        if (!input || document.activeElement !== input) return null;
+        return { start: input.selectionStart, end: input.selectionEnd };
+    }
+
+    /**
+     * Listens to the search box (when the open tray has one) and puts back its focus and caret
+     * after a render.
+     *
+     * Typing re-renders only the tray. Escape in the box clears the text, or closes the tray when
+     * the box is already empty; it is stopped there, because Foundry does not hand keys typed in
+     * a text box to its keybindings.
+     */
+    #bindSearch() {
+        const input = this.element.querySelector(SELECTOR.search);
+        if (!input) return;
+        input.addEventListener("input", () => {
+            this.#search = input.value;
+            this.#page = 0;
+            this.#renderParts(PART.tray);
+        });
+        input.addEventListener("keydown", (event) => this.#onSearchKeyDown(event, input));
+        if (this.#searchFocus) {
+            input.focus({ preventScroll: true });
+            input.setSelectionRange(this.#searchFocus.start, this.#searchFocus.end);
+        }
+        this.#searchFocus = null;
+    }
+
+    /**
+     * Escape in the search box: clears the text, or closes the tray when it is already empty.
+     * @param {KeyboardEvent} event
+     * @param {HTMLInputElement} input
+     */
+    #onSearchKeyDown(event, input) {
+        if (event.key !== ESCAPE_KEY) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!input.value) {
+            this.closeTray();
+            return;
+        }
+        this.#search = "";
+        this.#page = 0;
+        this.#renderParts(PART.tray);
     }
 
     /** Sets the classes the stylesheet uses for the orientation and alignment. */
@@ -288,13 +441,17 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     async #hide() {
         this.#token = null;
         this.#trayData = null;
-        this.#openTray = null;
+        this.#resetTray();
         if (this.rendered) await this.close({ animate: false });
     }
 
-    /** Re-renders the rail (for its active button) and the tray. */
-    #renderTrayParts() {
-        if (this.rendered) this.render({ parts: ["bar", "tray"] });
+    /**
+     * Re-renders some of the HUD's parts: the tray alone when only its content changes, the bar
+     * too when the rail's active button or counts change.
+     * @param {...string} parts - Values of PART.
+     */
+    #renderParts(...parts) {
+        if (this.rendered) this.render({ parts });
     }
 
     /**
@@ -419,7 +576,63 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     static #onToggleTray(_event, target) {
         const trayId = target.dataset.tray;
-        this.#openTray = this.#openTray === trayId ? null : trayId;
-        this.#renderTrayParts();
+        const opening = this.#openTray !== trayId;
+        this.#resetTray();
+        if (opening) this.#openTray = trayId;
+        this.#renderParts(PART.bar, PART.tray);
+    }
+
+    /**
+     * Rolls a tile. The tray closes first, so the roll's dialogue or chat card is not hidden
+     * behind it.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The tile, whose data-tile-id names it.
+     */
+    static #onUseTile(_event, target) {
+        const tile = findTile(this.#trayData, this.#openTray, target.dataset.tileId);
+        const token = this.#token;
+        if (!tile || !token) return;
+        // The tile is about to be removed with the tray, which would leave its tooltip showing.
+        game.tooltip?.deactivate();
+        this.closeTray();
+        useTile(token, tile);
+    }
+
+    /**
+     * Shows another group of the open tray (a Skills category chip), from its first page.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The chip, whose data-group names the group.
+     */
+    static #onChooseGroup(_event, target) {
+        this.#chosenGroups.set(this.#groupKey(), target.dataset.group);
+        this.#page = 0;
+        this.#renderParts(PART.tray);
+    }
+
+    /**
+     * Turns the open tray's page.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The pager button, whose data-step is -1 or 1.
+     */
+    static #onTurnPage(_event, target) {
+        this.#page += Number(target.dataset.step) || 0;
+        this.#renderParts(PART.tray);
+    }
+
+    /**
+     * Turns the Skills tray's Ranked only filter on or off, saving the choice. The rail's count
+     * follows, so the bar is re-rendered too.
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onToggleRankedOnly() {
+        const rankedOnly = !isRankedOnly();
+        await setRankedOnly(rankedOnly);
+        this.#page = 0;
+        if (!trayHasTiles(this.#trayData, this.#openTray, rankedOnly)) this.#resetTray();
+        this.#renderParts(PART.bar, PART.tray);
     }
 }
