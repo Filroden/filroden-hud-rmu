@@ -215,6 +215,15 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
+     * The HUD's theme and hue classes, for elements outside the HUD that should look like it
+     * (its right-click menu).
+     * @returns {string}
+     */
+    themeClasses() {
+        return hudThemeClasses();
+    }
+
+    /**
      * The token the HUD shows, or null while it is hidden.
      * @returns {Token|null}
      */
@@ -583,8 +592,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Rolls a tile. The tray closes first, so the roll's dialogue or chat card is not hidden
-     * behind it.
+     * Rolls a tile. The tray closes once the roll passes its checks, just before the system
+     * rolls, so the roll's dialogue or chat card is not hidden behind it; a warning (no target,
+     * weapon not equipped) leaves the tray open.
      * @this {FilrodenHud}
      * @param {PointerEvent} _event
      * @param {HTMLElement} target - The tile, whose data-tile-id names it.
@@ -593,10 +603,11 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const tile = findTile(this.#trayData, this.#openTray, target.dataset.tileId);
         const token = this.#token;
         if (!tile || !token) return;
-        // The tile is about to be removed with the tray, which would leave its tooltip showing.
-        game.tooltip?.deactivate();
-        this.closeTray();
-        useTile(token, tile);
+        useTile(token, tile, () => {
+            // The tile is about to be removed with the tray, which would leave its tooltip showing.
+            game.tooltip?.deactivate();
+            this.closeTray();
+        });
     }
 
     /**

@@ -3,9 +3,11 @@
  * from one of the actor's items (an attack with a weapon). Tiles without an item (skills,
  * resistances, an unarmed strike) have no menu yet.
  *
- * The menu is Foundry's own ContextMenu, so it looks and behaves like every other right-click
- * menu in Foundry. Each entry decides whether it shows from the live item when the menu opens,
- * not from the tile, so it always matches the item's current state.
+ * The menu is Foundry's own ContextMenu, so it behaves like every other right-click menu in
+ * Foundry, but it takes the HUD's look: Foundry would theme it from its own application
+ * settings, which can differ from the interface theme the HUD follows (a light menu on a dark
+ * HUD). Each entry decides whether it shows from the live item when the menu opens, not from
+ * the tile, so it always matches the item's current state.
  */
 
 import { I18N_PREFIX } from "../constants.js";
@@ -13,6 +15,15 @@ import { getActorItem, hasEquippedState, isItemEquipped, openItemSheet, toggleEq
 
 /** The tiles that have a menu: those that carry the id of one of the actor's items. */
 const MENU_TILE_SELECTOR = ".fhud-rmu-tile[data-item-id]";
+
+/** Class on the menu's element that the module stylesheet styles. */
+const MENU_CLASS = "fhud-rmu-menu";
+
+/** Foundry's theme classes start with this; they are swapped for the HUD's own. */
+const THEME_CLASS_PREFIX = "theme-";
+
+/** The id Foundry gives the open context menu's element. */
+const MENU_ELEMENT_ID = "context-menu";
 
 /** Font Awesome icons of the menu entries (Foundry ships Font Awesome). */
 const MENU_ICON = Object.freeze({
@@ -85,6 +96,49 @@ function menuEntries(hud) {
 }
 
 /**
+ * Gives the menu's element the HUD's look: the module's menu class and the HUD's theme and hue
+ * classes, in place of any theme class Foundry gave it (two theme classes on one element would
+ * leave the colours to whichever the stylesheet defines last). Safe to call more than once.
+ * @param {HTMLElement|null} menu - The menu's element.
+ * @param {string} themeClasses - The HUD's theme and hue classes, space separated.
+ */
+function applyHudLook(menu, themeClasses) {
+    if (!(menu instanceof HTMLElement)) return;
+    for (const name of [...menu.classList]) {
+        if (name.startsWith(THEME_CLASS_PREFIX)) menu.classList.remove(name);
+    }
+    menu.classList.add(MENU_CLASS, ...themeClasses.split(" ").filter(Boolean));
+}
+
+/**
+ * Builds the HUD's ContextMenu class, once Foundry's classes exist.
+ *
+ * Foundry offers no option for the menu's classes, so the subclass adds them as the menu is
+ * drawn. _setPosition receives the menu's element before it is shown, so the HUD's look is in
+ * place from the first frame; render repeats it afterwards in case a Foundry version places the
+ * menu without calling _setPosition.
+ * @param {object} hud - The HUD application, for its theme classes.
+ * @returns {typeof ContextMenu}
+ */
+function hudContextMenuClass(hud) {
+    const Base = foundry.applications.ux.ContextMenu.implementation;
+    return class HudContextMenu extends Base {
+        /** @override */
+        _setPosition(menu, target, options) {
+            applyHudLook(menu, hud.themeClasses());
+            return super._setPosition(menu, target, options);
+        }
+
+        /** @override */
+        async render(target, options) {
+            const result = await super.render(target, options);
+            applyHudLook(this.element ?? document.getElementById(MENU_ELEMENT_ID), hud.themeClasses());
+            return result;
+        }
+    };
+}
+
+/**
  * Attaches the tile menu to the HUD's element. Foundry's ContextMenu listens on the element it
  * is given and finds the tile under the pointer itself, so tiles drawn by later renders get the
  * menu too. The HUD's element is replaced each time the HUD closes and opens again, so this is
@@ -92,11 +146,12 @@ function menuEntries(hud) {
  *
  * The menu is fixed (placed in the page rather than inside the HUD), so the HUD's own layout
  * and its tray's edges never clip it.
- * @param {object} hud - The HUD application; its shownToken is the token the menu acts for.
+ * @param {object} hud - The HUD application; its shownToken is the token the menu acts for, and
+ *   its themeClasses give the menu its look.
  * @param {HTMLElement} element - The HUD's element.
  * @returns {ContextMenu}
  */
 export function createTileContextMenu(hud, element) {
-    const ContextMenu = foundry.applications.ux.ContextMenu.implementation;
-    return new ContextMenu(element, MENU_TILE_SELECTOR, menuEntries(hud), { fixed: true, jQuery: false });
+    const HudContextMenu = hudContextMenuClass(hud);
+    return new HudContextMenu(element, MENU_TILE_SELECTOR, menuEntries(hud), { fixed: true, jQuery: false });
 }

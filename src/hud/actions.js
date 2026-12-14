@@ -5,6 +5,10 @@
  * Every handler reads the actor's live data again before rolling rather than trusting the
  * tile, because the tile was built at the HUD's last refresh and the actor may have changed
  * since (a weapon unequipped, a rank bought, an injury taken).
+ *
+ * Each handler calls beforeRoll only once every check has passed, just before the system is
+ * asked to roll. The HUD closes its tray there, so a warning (no target, weapon not equipped)
+ * leaves the tray open for the user to put things right and click again.
  */
 
 import { ENDURANCE_CHECKS, I18N_PREFIX, LOG_PREFIX, TILE_KIND } from "../constants.js";
@@ -29,9 +33,10 @@ function warn(key, data) {
  * the tile was built.
  * @param {Token} token
  * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
  * @returns {Promise<void>}
  */
-async function makeAttack(token, tile) {
+async function makeAttack(token, tile, beforeRoll) {
     if (!game.user.targets?.size) {
         warn("Notify.NoTarget");
         return;
@@ -46,6 +51,7 @@ async function makeAttack(token, tile) {
         warn("Notify.NotEquipped", { name: attackName(attack) });
         return;
     }
+    beforeRoll();
     await callTokenAction(token, "rmuTokenAttackAction", attack);
 }
 
@@ -55,9 +61,10 @@ async function makeAttack(token, tile) {
  * HUD refreshes then, so the data is derived again only if it never was.
  * @param {Token} token
  * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
  * @returns {Promise<void>}
  */
-async function rollSkill(token, tile) {
+async function rollSkill(token, tile, beforeRoll) {
     await ensureExtendedData(token, token.actor);
     const skill = findSkill(token.actor, tile.id);
     if (!skill) {
@@ -68,6 +75,7 @@ async function rollSkill(token, tile) {
         warn("Notify.NotRollable", { name: tile.name });
         return;
     }
+    beforeRoll();
     await callTokenAction(token, "rmuTokenSkillAction", skill);
 }
 
@@ -75,10 +83,12 @@ async function rollSkill(token, tile) {
  * Rolls a resistance by the system's own (untranslated) name for it.
  * @param {Token} token
  * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
  * @returns {Promise<void>}
  */
-async function rollResistance(token, tile) {
+async function rollResistance(token, tile, beforeRoll) {
     await ensureExtendedData(token, token.actor);
+    beforeRoll();
     await callTokenAction(token, "rmuTokenResistanceRollAction", tile.rollName);
 }
 
@@ -87,9 +97,10 @@ async function rollResistance(token, tile) {
  * makes the roll a Physical or Mental check.
  * @param {Token} token
  * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
  * @returns {Promise<void>}
  */
-async function rollEndurance(token, tile) {
+async function rollEndurance(token, tile, beforeRoll) {
     const check = ENDURANCE_CHECKS.find((entry) => entry.id === tile.checkId);
     if (!check) return;
     await ensureExtendedData(token, token.actor);
@@ -98,6 +109,7 @@ async function rollEndurance(token, tile) {
         warn("Notify.SkillNotFound", { name: tile.name });
         return;
     }
+    beforeRoll();
     await callTokenAction(token, "rmuTokenSkillAction", skill, { specialManeuver: check.specialManeuver });
 }
 
@@ -114,13 +126,15 @@ const TILE_HANDLERS = Object.freeze({
  * does not wait for a click's result, so a failure is logged here instead.
  * @param {Token} token
  * @param {object} tile - A tile from the HUD's trays.
+ * @param {Function} [beforeRoll] - Called once the roll passes its checks, just before the
+ *   system rolls; not called when a warning stops the roll.
  * @returns {Promise<void>}
  */
-export async function useTile(token, tile) {
+export async function useTile(token, tile, beforeRoll = () => {}) {
     const handler = TILE_HANDLERS[tile?.kind];
     if (!token || !handler) return;
     try {
-        await handler(token, tile);
+        await handler(token, tile, beforeRoll);
     } catch (error) {
         console.error(`${LOG_PREFIX} Action failed:`, error);
     }

@@ -711,6 +711,65 @@
 }
 
 /* ===================================================================
+   --- RIGHT-CLICK MENU ---
+   Foundry's context menu, given the module's class and the HUD's
+   theme classes for the HUD's own menus only (see context-menu.js).
+=================================================================== */
+
+#context-menu.fhud-rmu-menu {
+    min-width: 10rem;
+    padding: 0.25rem;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    box-shadow: var(--fhud-rmu-shadow-popout);
+}
+
+#context-menu.fhud-rmu-menu menu,
+#context-menu.fhud-rmu-menu ol,
+#context-menu.fhud-rmu-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: none;
+    border: none;
+}
+
+#context-menu.fhud-rmu-menu li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.4rem;
+    color: var(--fhud-rmu-text-primary);
+    background: none;
+    border: none;
+    border-radius: var(--fhud-rmu-radius-small);
+    cursor: pointer;
+}
+
+#context-menu.fhud-rmu-menu li:hover,
+#context-menu.fhud-rmu-menu li:focus-visible {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-hover);
+    outline: none;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#context-menu.fhud-rmu-menu li i {
+    width: 1rem;
+    text-align: center;
+    color: var(--fhud-rmu-text-muted);
+}
+
+#context-menu.fhud-rmu-menu li:hover i {
+    color: var(--fhud-rmu-accent-main);
+}
+
+/* ===================================================================
    --- TOOLTIPS ---
    Foundry's tooltip, given the module's class for the HUD's
    elements only.
