@@ -1,0 +1,13 @@
+{{!--
+    The Actions rail: one button per tray that has something in it. A horizontal HUD shows each
+    button's icon over its name; a vertical one shows icon, name and count on one line.
+--}}
+<div class="fhud-rmu-module fhud-rmu-rail" role="toolbar" aria-label="{{railLabel}}">
+    {{#each rail}}
+        <button type="button" class="fhud-rmu-button{{#if active}} active{{/if}}" data-action="toggleTray" data-tray="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
+            <span class="fhud-rmu-icon {{icon}}" aria-hidden="true"></span>
+            <span class="fhud-rmu-button-label">{{name}}</span>
+            <span class="fhud-rmu-count">{{count}}</span>
+        </button>
+    {{/each}}
+</div>

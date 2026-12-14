@@ -1,1 +1,6 @@
-{}
+{
+    "FHUD-RMU.Term.ManeuverPenalty": "Manoeuvre penalties",
+    "FHUD-RMU.Term.ArmorBonus": "Armour Bonus",
+    "FHUD-RMU.Term.Specialization": "Specialisation",
+    "FHUD-RMU.Setting.Alignment.center": "Centre"
+}

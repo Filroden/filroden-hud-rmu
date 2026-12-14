@@ -1,0 +1,16 @@
+{{!--
+    The HUD's bar: the grip, the portrait and the Actions rail, as one row (horizontal) or one
+    column (vertical). The theme classes are set here, on the part's own element, so the HUD's
+    colours follow Foundry's interface theme whatever classes Foundry gives the application.
+--}}
+<div class="fhud-rmu-bar {{themeClasses}}">
+    <div class="fhud-rmu-grip" aria-label="{{gripLabel}}" data-tooltip="{{gripTooltip}}" data-tooltip-class="{{tooltipClass}}">
+        <span class="fhud-rmu-icon drag-indicator" aria-hidden="true"></span>
+    </div>
+    {{#if portrait}}
+        {{> "modules/filroden-hud-rmu/templates/parts/portrait.hbs"}}
+    {{/if}}
+    {{#if rail.length}}
+        {{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}
+    {{/if}}
+</div>

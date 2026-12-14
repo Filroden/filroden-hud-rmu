@@ -1,0 +1,16 @@
+{{!--
+    The open tray: its title and its sections with their counts. The HUD places it beside the
+    bar, towards the middle of the screen. Hidden while no tray is open.
+--}}
+<div class="fhud-rmu-tray {{themeClasses}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{else}} hidden{{/if}}>
+    {{#if tray}}
+        <div class="fhud-rmu-tray-head">
+            <span class="fhud-rmu-tray-title">{{tray.title}}</span>
+        </div>
+        <div class="fhud-rmu-tray-body">
+            {{#each tray.groups}}
+                <div class="fhud-rmu-section-title">{{name}}<span class="fhud-rmu-count">{{count}}</span></div>
+            {{/each}}
+        </div>
+    {{/if}}
+</div>
