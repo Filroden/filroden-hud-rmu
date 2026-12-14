@@ -111,12 +111,30 @@ function applyHudLook(menu, themeClasses) {
 }
 
 /**
+ * Watches the page for Foundry's menu element and gives it the HUD's look as soon as it is
+ * added. A MutationObserver's callback runs before the browser next paints, so the menu is
+ * never seen in Foundry's own colours first. The watch ends once the menu is found.
+ * @param {string} themeClasses
+ * @returns {MutationObserver}
+ */
+function watchForMenu(themeClasses) {
+    const observer = new MutationObserver(() => {
+        const menu = document.getElementById(MENU_ELEMENT_ID);
+        if (!menu) return;
+        applyHudLook(menu, themeClasses);
+        observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return observer;
+}
+
+/**
  * Builds the HUD's ContextMenu class, once Foundry's classes exist.
  *
- * Foundry offers no option for the menu's classes, so the subclass adds them as the menu is
- * drawn. _setPosition receives the menu's element before it is shown, so the HUD's look is in
- * place from the first frame; render repeats it afterwards in case a Foundry version places the
- * menu without calling _setPosition.
+ * Foundry offers no option for the menu's classes, so the subclass adds them while the menu is
+ * drawn: a watch started before Foundry draws the menu styles it the moment it enters the page
+ * (styling it only after render returns would show Foundry's look for a frame), and the menu
+ * is styled again once render returns, in case it was already in the page.
  * @param {object} hud - The HUD application, for its theme classes.
  * @returns {typeof ContextMenu}
  */
@@ -124,16 +142,15 @@ function hudContextMenuClass(hud) {
     const Base = foundry.applications.ux.ContextMenu.implementation;
     return class HudContextMenu extends Base {
         /** @override */
-        _setPosition(menu, target, options) {
-            applyHudLook(menu, hud.themeClasses());
-            return super._setPosition(menu, target, options);
-        }
-
-        /** @override */
         async render(target, options) {
-            const result = await super.render(target, options);
-            applyHudLook(this.element ?? document.getElementById(MENU_ELEMENT_ID), hud.themeClasses());
-            return result;
+            const themeClasses = hud.themeClasses();
+            const observer = watchForMenu(themeClasses);
+            try {
+                return await super.render(target, options);
+            } finally {
+                observer.disconnect();
+                applyHudLook(this.element ?? document.getElementById(MENU_ELEMENT_ID), themeClasses);
+            }
         }
     };
 }
