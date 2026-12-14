@@ -1,0 +1,594 @@
+/* ===================================================================
+   --- COMMON UI ELEMENTS ---
+=================================================================== */
+
+/* --- MATERIAL DESIGN ICONS --- */
+.fhud-rmu-icon {
+    display: inline-block;
+    width: var(--fhud-rmu-size-20);
+    height: var(--fhud-rmu-size-20);
+    min-width: var(--fhud-rmu-size-20);
+    background-color: currentColor;
+    background-image: none !important;
+    content: "";
+    transform: scaleX(var(--fhud-rmu-dir-flip));
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    margin: 0;
+}
+
+.fhud-rmu-icon.invert {
+    filter: invert(1);
+}
+
+.fhud-rmu-icon.reverse {
+    transform: scaleX(calc(-1 * var(--fhud-rmu-dir-flip)));
+}
+
+.fhud-rmu-icon.example {
+    -webkit-mask-image: url("../icons/example.svg");
+    mask-image: url("../icons/example.svg");
+}
+
+/* --- APPLICATION SCROLLBARS --- */
+.fhud-rmu-window * {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+}
+
+.fhud-rmu-window .fhud-rmu-window-scrollable::-webkit-scrollbar {
+    width: 8px !important;
+    height: 8px !important;
+}
+
+.fhud-rmu-window .fhud-rmu-window-scrollable::-webkit-scrollbar-track {
+    background: var(--fhud-rmu-bg-hover) !important;
+    border-radius: var(--fhud-rmu-radius-large) !important;
+}
+
+.fhud-rmu-window .fhud-rmu-window-scrollable::-webkit-scrollbar-thumb {
+    background-color: var(--fhud-rmu-accent-main) !important;
+    border-radius: var(--fhud-rmu-radius-large) !important;
+    border: 1px solid rgba(0, 0, 0, 0.6) !important;
+}
+
+.fhud-rmu-window .fhud-rmu-window-scrollable::-webkit-scrollbar-thumb:hover {
+    background-color: var(--fhud-rmu-accent-hover) !important;
+}
+
+.fhud-rmu-window .fhud-rmu-window-scrollable::-webkit-scrollbar-button {
+    display: none;
+}
+
+/* --- TOOLTIPS --- */
+#tooltip.fhud-rmu-tooltip {
+    max-width: 20rem !important;
+    border: 1px solid var(--fhud-rmu-accent-main);
+    border-radius: var(--fhud-rmu-radius-small);
+    padding: var(--fhud-rmu-size-8);
+    background: var(--fhud-rmu-bg-base);
+    color: var(--fhud-rmu-text-primary);
+    box-shadow: var(--fhud-rmu-shadow-popout);
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-14);
+    line-height: var(--fhud-rmu-line-height-body);
+    text-align: start;
+    z-index: var(--z-index-tooltip, 9999);
+    margin-block-end: var(--fhud-rmu-size-10);
+}
+
+/* --- BUTTONS --- */
+/* Standard button styles for all buttons */
+.fhud-rmu-window button {
+    background: var(--fhud-rmu-accent-main);
+    border: 1px solid var(--fhud-rmu-border-main);
+    color: var(--fhud-rmu-text-inverse);
+    border-radius: var(--fhud-rmu-radius-small);
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.1s ease;
+    min-height: 0;
+}
+
+.fhud-rmu-window button:hover {
+    background: var(--fhud-rmu-accent-hover);
+    border-color: var(--fhud-rmu-border-focus);
+    color: var(--fhud-rmu-text-inverse);
+    box-shadow: none;
+}
+
+.fhud-rmu-window *:focus-visible,
+.fhud-rmu-window button:focus {
+    outline: 2px solid var(--fhud-rmu-border-focus);
+    border-radius: var(--fhud-rmu-radius-small);
+}
+
+/* Variant styles for primary and danger buttons */
+.fhud-rmu-window .fhud-rmu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: var(--fhud-rmu-size-14);
+    font-weight: bold;
+    gap: var(--fhud-rmu-size-8);
+    padding: var(--fhud-rmu-size-8) var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu .fhud-rmu-btn.wide {
+    width: auto;
+}
+
+.fhud-rmu-window .fhud-rmu-btn.danger {
+    color: var(--fhud-rmu-color-danger);
+    width: 100%;
+}
+
+.fhud-rmu-window .fhud-rmu-btn.danger:hover {
+    color: var(--fhud-rmu-color-danger);
+}
+
+.fhud-rmu .fhud-rmu-btn.muted {
+    background: inherit;
+    border-color: transparent;
+}
+
+.fhud-rmu .fhud-rmu-btn.muted:hover {
+    background: var(--fhud-rmu-bg-hover);
+    border-color: var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu-window .fhud-rmu-btn.primary {
+    color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu-window .fhud-rmu-btn.primary:hover {
+    color: var(--fhud-rmu-accent-hover);
+}
+
+/* --- INPUTS AND SELECTS --- */
+.fhud-rmu input[type="text"],
+.fhud-rmu input[type="number"],
+.fhud-rmu input[type="time"],
+.fhud-rmu select,
+.fhud-rmu textarea {
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-main);
+    color: var(--fhud-rmu-text-primary);
+    border-radius: var(--fhud-rmu-radius-small);
+    min-height: var(--fhud-rmu-size-24);
+    padding-inline: var(--fhud-rmu-size-8);
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+}
+
+.fhud-rmu input[type="number"],
+.fhud-rmu input[type="time"] {
+    text-align: center;
+}
+
+.fhud-rmu input[type="number"] {
+    width: 8ch;
+}
+
+.fhud-rmu input[type="text"]:focus,
+.fhud-rmu input[type="number"]:focus,
+.fhud-rmu input[type="time"],
+.fhud-rmu select:focus,
+.fhud-rmu textarea:focus {
+    border-color: var(--fhud-rmu-border-focus);
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu input::placeholder,
+.fhud-rmu textarea::placeholder {
+    color: var(--fhud-rmu-name-text-muted);
+    opacity: 1;
+    font-style: italic;
+}
+
+.fhud-rmu input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+.fhud-rmu textarea {
+    resize: vertical;
+    font-family: monospace;
+    line-height: var(--fhud-rmu-line-height-body);
+}
+
+/* --- SELECT AND OPTIONS --- */
+
+.fhud-rmu select,
+.fhud-rmu-roll-footer select {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fhud-rmu select,
+.fhud-rmu select::picker(select),
+.fhud-rmu-roll-footer select,
+.fhud-rmu-roll-footer select::picker(select) {
+    appearance: base-select;
+}
+
+.fhud-rmu select::picker(select),
+.fhud-rmu-roll-footer select::picker(select) {
+    position-area: top;
+    margin-block-end: var(--fhud-rmu-size-4);
+    border: 1px solid var(--fhud-rmu-border-focus);
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-accent-main) var(--fhud-rmu-bg-base);
+}
+
+.fhud-rmu option,
+.fhud-rmu-roll-footer option {
+    background: var(--fhud-rmu-bg-panel);
+    color: var(--fhud-rmu-text-primary);
+    padding: var(--fhud-rmu-size-4) var(--fhud-rmu-size-8);
+}
+
+.fhud-rmu option:hover,
+.fhud-rmu option:focus,
+.fhud-rmu-roll-footer option:hover,
+.fhud-rmu-roll-footer option:focus {
+    background: var(--fhud-rmu-accent-hover);
+    color: var(--fhud-rmu-text-inverse);
+    outline: none;
+}
+
+.fhud-rmu optgroup {
+    background-color: var(--fhud-rmu-bg-base);
+    color: var(--fhud-rmu-text-primary);
+    font-weight: bold;
+    font-style: italic;
+    padding-block: var(--fhud-rmu-size-4) var(--fhud-rmu-size-2);
+}
+
+.fhud-rmu input:disabled,
+.fhud-rmu select:disabled,
+.fhud-rmu textarea:disabled {
+    background: var(--fhud-rmu-bg-panel);
+    border-color: var(--fhud-rmu-border-main);
+    color: var(--fhud-rmu-text-muted);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* --- CHECKBOXES AND RADIO BUTTONS --- */
+.fhud-rmu-checkbox,
+.fhud-rmu-radio {
+    appearance: auto;
+    accent-color: var(--fhud-rmu-accent-main);
+    width: var(--fhud-rmu-size-16) !important;
+    height: var(--fhud-rmu-size-16);
+    margin: var(--fhud-rmu-size-4);
+    cursor: pointer;
+    display: inline-block;
+    align-content: center;
+    text-align: center;
+}
+
+.fhud-rmu-checkbox::before,
+.fhud-rmu-checkbox::after,
+.fhud-rmu-radio::before,
+.fhud-rmu-radio::after {
+    content: none;
+}
+
+/* --- ACCESSIBILITY INTERACTIONS --- */
+.fhud-rmu a:hover {
+    text-shadow: none;
+}
+
+.fhud-rmu button.active,
+.fhud-rmu [class*="fhud-rmu-"][class*="-btn"].active,
+.fhud-rmu .fhud-rmu-pill.active {
+    outline: none;
+    box-shadow: none;
+}
+
+/* --- APPLICATION LAYOUTS --- */
+/* Standard two-column wrapper */
+.fhud-rmu .fhud-rmu-layout {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* Standard Sidebar */
+.fhud-rmu .fhud-rmu-sidebar {
+    flex: 0 0 15rem; /* Default width, easily overridden */
+    display: flex;
+    flex-direction: column;
+    padding: var(--fhud-rmu-size-10);
+    gap: var(--fhud-rmu-size-10);
+    background-color: var(--fhud-rmu-name-bg-panel);
+    border-inline-end: 1px solid var(--fhud-rmu-name-border-main);
+    overflow-y: auto;
+}
+
+/* Standard Main Content Area */
+.fhud-rmu .fhud-rmu-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--fhud-rmu-size-16);
+    overflow-y: auto;
+    min-width: 0; /* Prevents flexbox text overflow issues */
+}
+
+/* --- TABBED NAVIGATION --- */
+.fhud-rmu nav.tabs,
+.fhud-rmu .fhud-rmu-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0;
+    padding-inline-start: var(--fhud-rmu-size-4);
+    border-block-end: 1px solid var(--fhud-rmu-border-main);
+    background: var(--fhud-rmu-bg-panel);
+}
+
+.fhud-rmu nav.tabs .item,
+.fhud-rmu .fhud-rmu-tabs .item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fhud-rmu-size-10);
+    text-align: center;
+    padding: var(--fhud-rmu-size-8);
+    color: var(--fhud-rmu-text-secondary);
+    font-weight: bold;
+    cursor: pointer;
+    border-block-end: 4px solid transparent;
+    transition:
+        background-color 0.2s,
+        color 0.2s;
+}
+
+.fhud-rmu nav.tabs .item:hover,
+.fhud-rmu .fhud-rmu-tabs .item:hover {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-hover);
+}
+
+.fhud-rmu nav.tabs .item.active,
+.fhud-rmu .fhud-rmu-tabs .item.active {
+    color: var(--fhud-rmu-accent-main);
+    border-block-end-color: var(--fhud-rmu-border-focus);
+    background: var(--fhud-rmu-bg-base);
+    text-shadow: none;
+}
+
+/* --- STRUCTURED FORMS --- */
+.fhud-rmu fieldset.fhud-rmu-fieldset {
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    padding: var(--fhud-rmu-size-10);
+    margin: var(--fhud-rmu-size-10);
+    gap: var(--fhud-rmu-size-4);
+    display: flex;
+    flex-direction: column;
+}
+
+.fhud-rmu fieldset.fhud-rmu-fieldset legend {
+    font-weight: bold;
+    color: var(--fhud-rmu-accent-main);
+    padding-inline: var(--fhud-rmu-size-4);
+    font-size: var(--fhud-rmu-size-14);
+}
+
+.fhud-rmu .form-group {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: var(--fhud-rmu-size-16);
+    margin-block-end: var(--fhud-rmu-size-8);
+}
+
+.fhud-rmu .form-group label {
+    margin: 0;
+    color: var(--fhud-rmu-name-text-primary);
+    white-space: nowrap;
+}
+
+.fhud-rmu .module-title {
+    font-weight: bold;
+    margin-block-start: var(--fhud-rmu-size-10);
+    margin-block-end: var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu .module-stacked-group {
+    border: 1px solid var(--fhud-rmu-border-main);
+    padding: var(--fhud-rmu-size-10);
+    margin-block-start: var(--fhud-rmu-size-10);
+    border-radius: var(--fhud-rmu-radius-small);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--fhud-rmu-size-8);
+}
+
+/* --- SEMANTIC TEXT & STATES --- */
+/* Helper text below inputs or headers */
+.fhud-rmu .fhud-rmu-hint,
+.fhud-rmu .fhud-rmu-notes {
+    font-size: var(--fhud-rmu-size-12);
+    color: var(--fhud-rmu-text-muted);
+    margin-block-start: var(--fhud-rmu-size-2);
+    line-height: var(--fhud-rmu-line-height-body);
+}
+
+.fhud-rmu .fhud-rmu-notes.module-long {
+    text-align: start;
+    margin-block-end: var(--fhud-rmu-size-10);
+}
+
+/* Empty or missing data states */
+.fhud-rmu .fhud-rmu-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--fhud-rmu-text-muted);
+    font-style: italic;
+    padding: var(--fhud-rmu-size-24);
+    background-color: var(--fhud-rmu-bg-panel);
+    border-radius: var(--fhud-rmu-radius-medium);
+    border: 1px solid var(--fhud-rmu-border-main);
+}
+
+/* Thematic Dividers */
+.fhud-rmu .fhud-rmu-divider {
+    border-block-end: 2px solid var(--fhud-rmu-border-main);
+    width: 100%;
+    margin-block: var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu .fhud-rmu-divider-vertical {
+    border-inline-end: 2px solid var(--fhud-rmu-border-main);
+    height: 100%;
+    margin-inline: var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu-danger {
+    color: var(--fhud-rmu-color-danger);
+}
+
+/* --- BADGES & PILLS --- */
+.fhud-rmu .fhud-rmu-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fhud-rmu-size-4);
+    background-color: var(--fhud-rmu-bg-base);
+    color: var(--fhud-rmu-text-secondary);
+    border: 1px solid var(--fhud-rmu-border-focus);
+    border-radius: var(--fhud-rmu-radius-large);
+    font-size: var(--fhud-rmu-size-12);
+    font-weight: bold;
+    padding: var(--fhud-rmu-size-2) var(--fhud-rmu-size-8);
+    line-height: var(--fhud-rmu-line-height-heading);
+    white-space: nowrap;
+}
+
+.fhud-rmu .fhud-rmu-badge.primary {
+    background-color: var(--fhud-rmu-accent-main);
+    color: var(--fhud-rmu-text-inverse);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+/* ===================================================================
+   --- UTILITY CLASSES ---
+=================================================================== */
+
+.fhud-rmu .fhud-rmu-flex-row {
+    display: flex;
+    gap: var(--fhud-rmu-size-8);
+    width: 100%;
+}
+
+.fhud-rmu .fhud-rmu-flex-1 {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+
+.fhud-rmu .fhud-rmu-wide {
+    width: 4rem;
+}
+
+/* =====================================
+--- SCENE CONTROL BUTTON ---
+=====================================
+*/
+
+button.control.tool.module-scene-button-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+button.control.tool.module-scene-button-icon::before {
+    content: "";
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0 auto;
+    background-color: currentColor;
+    -webkit-mask: url("../assets/icon-group-skill.svg") no-repeat center;
+    mask: url("../assets/icon-group-skill.svg") no-repeat center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+/* ===================================================================
+   --- MAIN UI ---
+=================================================================== */
+
+.fhud-rmu {
+    font-family: var(--fhud-rmu-font-family) !important;
+    font-size: var(--fhud-rmu-size-14);
+    background: var(--fhud-rmu-bg-base) !important;
+    --fhud-rmu-dir-flip: 1;
+    min-width: 45rem;
+    max-height: 85vh;
+}
+
+/* UI direction handling for RTL languages */
+.fhud-rmu.rtl,
+.fhud-rmu[dir="rtl"] {
+    --fhud-rmu-dir-flip: -1;
+}
+
+:root:lang(ar) #tooltip.fhud-rmu-tooltip,
+:root:lang(he) #tooltip.fhud-rmu-tooltip,
+:root:lang(fa) #tooltip.fhud-rmu-tooltip,
+:root:lang(ur) #tooltip.fhud-rmu-tooltip {
+    direction: rtl;
+    text-align: right;
+}
+
+/* Main window header styles */
+.fhud-rmu .window-header {
+    background-image: unset;
+    background-color: var(--fhud-rmu-main-900);
+    border: none;
+    border-block-end: 1px solid var(--fhud-rmu-border-main);
+    color: var(--fhud-rmu-main-100);
+}
+
+.fhud-rmu .window-header .window-title {
+    color: var(--fhud-rmu-main-100);
+    font-size: var(--fhud-rmu-size-14);
+    line-height: var(--fhud-rmu-line-height-heading);
+    text-align: start;
+    padding-inline-start: var(--fhud-rmu-size-8);
+    padding-inline-end: 0;
+    flex: 1;
+}
+
+.fhud-rmu .window-header .window-icon {
+    margin-inline-start: var(--fhud-rmu-size-2);
+    margin-inline-end: 0;
+}
+
+/* Main window content styles */
+.fhud-rmu .window-content {
+    background: none;
+    background-color: var(--fhud-rmu-bg-base) !important;
+    color: var(--fhud-rmu-text-primary);
+    padding: 0;
+    overflow: hidden;
+}

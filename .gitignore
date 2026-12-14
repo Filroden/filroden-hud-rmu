@@ -1,0 +1,8 @@
+/node_modules
+/packs
+/dist
+/unpacked
+/design
+/wiki
+
+*.iml

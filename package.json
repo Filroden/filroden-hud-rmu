@@ -1,0 +1,17 @@
+{
+    "name": "filroden-hud-rmu",
+    "description": "A compact HUD for Rolemaster Unified (RMU) that puts all actions at your fingertips without needing to open the character sheet.",
+    "repository": "github:Filroden/filroden-hud-rmu",
+    "type": "module",
+    "scripts": {
+        "pack": "node scripts/pack.mjs",
+        "lint": "eslint .",
+        "foundry-id": "node scripts/foundry-id.mjs"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@foundryvtt/foundryvtt-cli": "3.0.0",
+        "eslint": "^10.17.0",
+        "globals": "^17.15.0"
+    }
+}
