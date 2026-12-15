@@ -54,6 +54,49 @@ function owningActor(document) {
     return parent?.parent instanceof Actor ? parent.parent : null;
 }
 
+/** Changes to a combat that can change the turn button: its round, turn, phase or which combat is viewed. */
+const COMBAT_CHANGE_KEYS = Object.freeze(["round", "turn", "active", "scene", "started"]);
+
+/** Where the RMU system keeps a combat's phase, settling time and similar, under its flags. */
+const COMBAT_PHASE_FLAGS = "flags.rmu.actionPhase";
+
+/**
+ * Whether a combat update can change the turn button: it changes the round, the turn, the RMU
+ * action phase (or the settling of the initiative dice), or which combat the user views.
+ * @param {object} changes - The update's changes.
+ * @returns {boolean}
+ */
+function isTurnChange(changes) {
+    const keys = Object.keys(foundry.utils.flattenObject(changes ?? {}));
+    return keys.some((key) => COMBAT_CHANGE_KEYS.includes(key) || key.startsWith(COMBAT_PHASE_FLAGS));
+}
+
+/**
+ * Registers the hooks that re-render the HUD's bar as a combat moves on. Only the combat the
+ * user is viewing counts (game.combat, tied to the scene on screen), so combats on other scenes
+ * are ignored; a combat that is created, deleted or made active can change which one that is,
+ * so those always count. A combatant counts only when it is the shown token's (its initiative,
+ * its action points, joining or leaving the combat).
+ * @param {object} hud
+ * @param {Function} hud.scheduleBarRefresh - The HUD's debounced bar-only refresh.
+ * @param {Function} hud.isShowingToken - Whether a token document is the one the HUD shows.
+ */
+function registerCombatHooks(hud) {
+    const refreshBar = () => hud.scheduleBarRefresh();
+    const isViewed = (combat) => Boolean(combat) && combat === game.combat;
+    const isShownCombatant = (combatant) => isViewed(combatant?.parent) && hud.isShowingToken({ id: combatant.tokenId });
+
+    for (const hook of ["createCombat", "deleteCombat", "combatStart"]) Hooks.on(hook, refreshBar);
+    Hooks.on("updateCombat", (combat, changes) => {
+        if ((isViewed(combat) || "active" in (changes ?? {})) && isTurnChange(changes)) refreshBar();
+    });
+    for (const hook of ["createCombatant", "updateCombatant", "deleteCombatant"]) {
+        Hooks.on(hook, (combatant) => {
+            if (isShownCombatant(combatant)) refreshBar();
+        });
+    }
+}
+
 /**
  * Registers the hooks that refresh the HUD. Each calls the HUD's debounced refresh, so a burst
  * of changes (selecting a token releases the previous one and controls the new one; an item
@@ -62,9 +105,10 @@ function owningActor(document) {
  * Changes to documents are only acted on when they belong to the token or actor the HUD shows,
  * or (for a player with no token controlled) could make their assigned character's token
  * appear. Selection and scene changes always refresh, since they can change which token is
- * shown.
+ * shown. Combat changes only re-render the bar (see registerCombatHooks).
  * @param {object} hud
  * @param {Function} hud.scheduleRefresh - The HUD's debounced refresh.
+ * @param {Function} hud.scheduleBarRefresh - The HUD's debounced bar-only refresh.
  * @param {Function} hud.isShowingActor - Whether an actor is the one the HUD shows.
  * @param {Function} hud.isShowingToken - Whether a token document is the one the HUD shows.
  */
@@ -89,4 +133,5 @@ export function registerRefreshHooks(hud) {
     Hooks.on("updateUser", (user, changes) => {
         if (user.isSelf && "character" in changes) refresh();
     });
+    registerCombatHooks(hud);
 }

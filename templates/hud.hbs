@@ -1,5 +1,5 @@
 {{!--
-    The HUD's bar: the grip, the portrait and the Actions rail, as one row (horizontal) or one
+    The HUD's bar: the grip, the portrait, the Actions rail and the turn button, as one row (horizontal) or one
     column (vertical). The theme classes are set here, on the part's own element, so the HUD's
     colours follow Foundry's interface theme whatever classes Foundry gives the application.
 --}}
@@ -12,5 +12,8 @@
     {{/if}}
     {{#if rail.length}}
         {{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}
+    {{/if}}
+    {{#if turn}}
+        {{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}
     {{/if}}
 </div>

@@ -11,9 +11,10 @@
  * magic item not held) leaves the tray open for the user to put things right and click again.
  */
 
-import { ENDURANCE_CHECKS, I18N_PREFIX, LOG_PREFIX, TILE_KIND } from "../constants.js";
+import { ENDURANCE_CHECKS, I18N_PREFIX, LOG_PREFIX, SHEET_CONDITIONS_TAB, TILE_KIND, TURN_STATE } from "../constants.js";
 import { callTokenAction } from "../rmu/api.js";
 import { attackName, findAttack, isAttackEquipped } from "../rmu/attacks.js";
+import { endCurrentTurn, resolveTurnState, rollCombatantInitiative, viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData, ensureExtendedData } from "../rmu/derive.js";
 import { getActorItem } from "../rmu/items.js";
 import { findSkill, findSkillByName, isRollable } from "../rmu/skills.js";
@@ -215,5 +216,90 @@ export async function useTile(token, tile, beforeRoll = () => {}) {
         await handler(token, tile, beforeRoll);
     } catch (error) {
         console.error(`${LOG_PREFIX} Action failed:`, error);
+    }
+}
+
+/**
+ * Opens the system's Rest & Recovery dialogue for the token, which applies the user's choice
+ * (and counts down effects by the time rested).
+ * @param {Token} token
+ * @returns {Promise<void>}
+ */
+async function rest(token) {
+    await callTokenAction(token, "rmuTokenRestAction");
+}
+
+/**
+ * Rolls the initiative of the token's combatant, and only that combatant.
+ * @param {Token} _token
+ * @param {{combatant: Combatant}} found - From resolveTurnState.
+ * @returns {Promise<void>}
+ */
+async function rollInitiative(_token, { combatant }) {
+    await rollCombatantInitiative(combatant);
+}
+
+/**
+ * Ends the token's turn in the viewed combat.
+ * @param {Token} _token
+ * @param {object} _found
+ * @param {Combat} combat
+ * @returns {Promise<void>}
+ */
+async function endTurn(_token, _found, combat) {
+    await endCurrentTurn(combat);
+}
+
+/** What the turn button does in each state that can act. */
+const TURN_HANDLERS = Object.freeze({
+    [TURN_STATE.rest.id]: rest,
+    [TURN_STATE.initiative.id]: rollInitiative,
+    [TURN_STATE.endTurn.id]: endTurn,
+});
+
+/**
+ * Uses the turn button. The combat is read again first: the button was drawn at the HUD's last
+ * render, and the combat may have moved on since (another user ended the turn, the GM started
+ * the combat). When the state is no longer the one clicked, the user is told and nothing
+ * happens, so a late click can never roll twice or end someone else's turn. Never throws.
+ * @param {Token} token
+ * @param {string} clickedState - The TURN_STATE id the button showed.
+ * @returns {Promise<void>}
+ */
+export async function useTurn(token, clickedState) {
+    const handler = TURN_HANDLERS[clickedState];
+    if (!token || !handler) return;
+    const combat = viewedCombat();
+    const found = resolveTurnState(combat, token);
+    if (found.state !== clickedState) {
+        warn("Notify.TurnChanged");
+        return;
+    }
+    try {
+        await handler(token, found, combat);
+    } catch (error) {
+        console.error(`${LOG_PREFIX} Turn action failed:`, error);
+    }
+}
+
+/**
+ * Opens an actor's sheet on its Conditions tab. The tab is chosen in the sheet's tab groups
+ * before it renders, which Foundry's sheets read when they first draw their tabs, so a closed
+ * sheet opens on it; a sheet already open is also switched to it with changeTab.
+ * @param {Actor|null} actor
+ * @returns {Promise<void>}
+ */
+export async function openConditionsTab(actor) {
+    const sheet = actor?.sheet;
+    if (!sheet) return;
+    const { group, tab } = SHEET_CONDITIONS_TAB;
+    const wasRendered = sheet.rendered;
+    if (sheet.tabGroups) sheet.tabGroups[group] = tab;
+    try {
+        await sheet.render({ force: true });
+        if (wasRendered && typeof sheet.changeTab === "function") sheet.changeTab(tab, group, { force: true });
+        sheet.bringToFront?.();
+    } catch (error) {
+        console.error(`${LOG_PREFIX} Could not open the sheet's Conditions tab:`, error);
     }
 }

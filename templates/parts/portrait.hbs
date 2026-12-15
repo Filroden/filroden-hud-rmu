@@ -1,7 +1,8 @@
 {{!--
     The portrait: the token's image (a click opens the sheet) with the level badge, the name, the
-    HP bar, the PP bar (only for an actor with power points), and the key numbers. A bar's width
-    is computed from the actor's values, so it is set inline.
+    HP bar, the PP bar (only for an actor with power points), the key numbers, and the row of
+    condition icons under them (a click opens the sheet's Conditions tab). A bar's width is
+    computed from the actor's values, so it is set inline.
 --}}
 <div class="fhud-rmu-module fhud-rmu-portrait">
     <button type="button" class="fhud-rmu-avatar" data-action="openSheet" aria-label="{{portrait.name}}" data-tooltip="{{portrait.imageTooltip}}" data-tooltip-class="{{tooltipClass}}">
@@ -25,11 +26,28 @@
             </div>
         {{/with}}
     </div>
-    {{#if portrait.stats.length}}
+    {{#if portrait.showStats}}
         <div class="fhud-rmu-stats">
             {{#each portrait.stats}}
                 <span class="fhud-rmu-stat {{id}}{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{label}} <b>{{value}}</b></span>
             {{/each}}
+            {{#with portrait.conditions}}
+                <div class="fhud-rmu-conditions">
+                    {{#each icons}}
+                        <button type="button" class="fhud-rmu-condition{{#if danger}} danger{{/if}}" data-action="openConditions" aria-label="{{name}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                            {{#if img}}
+                                <img class="fhud-rmu-condition-image" src="{{img}}" alt="">
+                            {{else}}
+                                <span class="fhud-rmu-icon auto-awesome" aria-hidden="true"></span>
+                            {{/if}}
+                            {{#if count}}<span class="fhud-rmu-condition-count">{{count}}</span>{{/if}}
+                        </button>
+                    {{/each}}
+                    {{#with overflow}}
+                        <button type="button" class="fhud-rmu-condition overflow" data-action="openConditions" aria-label="{{text}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{text}}</button>
+                    {{/with}}
+                </div>
+            {{/with}}
         </div>
     {{/if}}
 </div>

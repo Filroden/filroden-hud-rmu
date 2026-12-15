@@ -74,6 +74,21 @@
     mask-image: url("../assets/icons/military_tech.svg");
 }
 
+.fhud-rmu-icon.bedtime {
+    -webkit-mask-image: url("../assets/icons/bedtime.svg");
+    mask-image: url("../assets/icons/bedtime.svg");
+}
+
+.fhud-rmu-icon.hourglass-bottom {
+    -webkit-mask-image: url("../assets/icons/hourglass_bottom.svg");
+    mask-image: url("../assets/icons/hourglass_bottom.svg");
+}
+
+.fhud-rmu-icon.hourglass-empty {
+    -webkit-mask-image: url("../assets/icons/hourglass_empty.svg");
+    mask-image: url("../assets/icons/hourglass_empty.svg");
+}
+
 .fhud-rmu-icon.chevron-left {
     -webkit-mask-image: url("../assets/icons/chevron_left.svg");
     mask-image: url("../assets/icons/chevron_left.svg");
@@ -362,6 +377,99 @@
     color: var(--fhud-rmu-color-danger);
 }
 
+/* --- CONDITION ICONS ---
+   Under the key numbers, across both columns: a grid of six columns
+   (CONDITION_ICONS_PER_ROW in constants.js; the HUD shows at most
+   two rows and puts "+N" in the last place past that). Six icons
+   take about the width of the key numbers, so the row does not
+   widen the portrait. Effect images are light glyphs drawn for the
+   token, so each icon sits on a dark tile in both themes (the
+   --fhud-rmu-effect-* tokens in the theme file). */
+.fhud-rmu-conditions {
+    --fhud-rmu-condition-size: 0.95rem;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(6, var(--fhud-rmu-condition-size));
+    grid-auto-rows: var(--fhud-rmu-condition-size);
+    gap: 0.15rem 0.1rem;
+}
+
+.fhud-rmu .fhud-rmu-condition {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--fhud-rmu-condition-size);
+    height: var(--fhud-rmu-condition-size);
+    min-height: 0;
+    margin: 0;
+    padding: 0.05rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-10);
+    line-height: 1;
+    color: var(--fhud-rmu-effect-glyph);
+    background: var(--fhud-rmu-effect-bg);
+    border: 1px solid var(--fhud-rmu-effect-border);
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-condition:hover {
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-condition:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+/* Combat conditions (stun, bleeding, prone and the like) take the danger tint. */
+.fhud-rmu .fhud-rmu-condition.danger {
+    background: var(--fhud-rmu-effect-danger-bg);
+    border-color: var(--fhud-rmu-effect-danger-border);
+}
+
+.fhud-rmu-condition-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border: none;
+}
+
+.fhud-rmu-condition .fhud-rmu-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+/* The count sits on the icon's lower corner, like the level badge on the image. */
+.fhud-rmu-condition-count {
+    position: absolute;
+    inset-block-end: -0.25rem;
+    inset-inline-end: -0.2rem;
+    min-width: 0.6rem;
+    padding: 0 0.08rem;
+    font-size: 0.5rem;
+    font-weight: 700;
+    line-height: 0.55rem;
+    text-align: center;
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: 0.35rem;
+}
+
+/* "+N" may be wider than an icon: it overhangs into the empty space after it rather than resizing the grid. */
+.fhud-rmu .fhud-rmu-condition.overflow {
+    width: auto;
+    min-width: var(--fhud-rmu-condition-size);
+    padding-inline: 0.1rem;
+    font-weight: 700;
+    color: var(--fhud-rmu-text-muted);
+    background: var(--fhud-rmu-bg-base);
+    border-color: var(--fhud-rmu-border-subtle);
+}
+
 /* ===================================================================
    --- ACTIONS RAIL ---
 =================================================================== */
@@ -436,6 +544,148 @@
 .fhud-rmu.vertical.align-right .fhud-rmu-rail .fhud-rmu-count {
     margin-inline-start: 0;
     margin-inline-end: auto;
+}
+
+/* ===================================================================
+   --- TURN BUTTON ---
+   Rest, Initiative, End turn or Waiting. Its size is fixed, so a
+   change of state never moves the HUD.
+=================================================================== */
+
+.fhud-rmu.horizontal .fhud-rmu-turn {
+    align-items: stretch;
+}
+
+.fhud-rmu .fhud-rmu-seal {
+    --fhud-rmu-seal-ink: var(--fhud-rmu-accent-main);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    width: 4.8rem;
+    height: auto;
+    min-height: 3rem;
+    margin: 0;
+    padding: 0.3rem 0.45rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-10);
+    font-weight: 700;
+    line-height: var(--fhud-rmu-line-height-heading);
+    letter-spacing: var(--fhud-rmu-letter-spacing-wide);
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--fhud-rmu-seal-ink);
+    background: color-mix(in srgb, var(--fhud-rmu-accent-main) 22%, var(--fhud-rmu-bg-panel));
+    border: 2px solid var(--fhud-rmu-accent-main);
+    border-radius: var(--fhud-rmu-radius-large);
+    box-shadow: none;
+    cursor: pointer;
+    transition: filter 0.15s, translate 0.05s;
+}
+
+.fhud-rmu.vertical .fhud-rmu-seal {
+    flex-direction: row;
+    gap: 0.4rem;
+    width: 100%;
+    min-height: 2.6rem;
+    font-size: var(--fhud-rmu-size-12);
+}
+
+.fhud-rmu-seal-icon.fhud-rmu-icon {
+    width: 1.6rem;
+    height: 1.6rem;
+    background-color: var(--fhud-rmu-seal-ink);
+    transition: rotate 0.35s ease-in-out;
+}
+
+.fhud-rmu .fhud-rmu-seal:hover {
+    filter: brightness(1.15);
+}
+
+.fhud-rmu .fhud-rmu-seal:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu .fhud-rmu-seal:active {
+    translate: 0 1px;
+    filter: brightness(0.9);
+}
+
+/* The hourglass turns over as the pointer rests on End turn. */
+.fhud-rmu-seal.end-turn:hover .fhud-rmu-seal-icon {
+    rotate: 180deg;
+}
+
+.fhud-rmu .fhud-rmu-seal.initiative {
+    --fhud-rmu-seal-ink: var(--fhud-rmu-accent-alternative-main);
+    background: color-mix(in srgb, var(--fhud-rmu-accent-alternative-main) 22%, var(--fhud-rmu-bg-panel));
+    border-color: var(--fhud-rmu-accent-alternative-main);
+}
+
+.fhud-rmu .fhud-rmu-seal.rest,
+.fhud-rmu .fhud-rmu-seal.waiting {
+    --fhud-rmu-seal-ink: var(--fhud-rmu-text-secondary);
+    background: var(--fhud-rmu-bg-panel);
+    border-color: var(--fhud-rmu-border-main);
+}
+
+/* States that cannot act: dimmed, with no press feedback, but still showing their tooltip. */
+.fhud-rmu .fhud-rmu-seal.waiting,
+.fhud-rmu .fhud-rmu-seal.blocked {
+    --fhud-rmu-seal-ink: var(--fhud-rmu-text-muted);
+    cursor: default;
+}
+
+.fhud-rmu .fhud-rmu-seal.blocked {
+    opacity: 0.6;
+}
+
+.fhud-rmu .fhud-rmu-seal.waiting:hover,
+.fhud-rmu .fhud-rmu-seal.blocked:hover,
+.fhud-rmu .fhud-rmu-seal.waiting:active,
+.fhud-rmu .fhud-rmu-seal.blocked:active {
+    translate: none;
+    filter: none;
+}
+
+/* The chips sit on the seal's top corners: initiative on the start side, action points on the end side. */
+.fhud-rmu-seal-chip {
+    position: absolute;
+    inset-block-start: -0.45rem;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.fhud-rmu-seal-chip.initiative {
+    inset-inline-start: -0.4rem;
+}
+
+.fhud-rmu-seal-chip.action-points {
+    inset-inline-end: -0.4rem;
+    color: var(--fhud-rmu-accent-main);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu-seal-chip.action-points.spent {
+    color: var(--fhud-rmu-text-muted);
+    border-color: var(--fhud-rmu-border-main);
+}
+
+/* The turn start: three pulses (the HUD adds the class once per turn; see hud-app.js). */
+.fhud-rmu .fhud-rmu-seal.turn-start {
+    animation: fhud-rmu-turn-start 0.8s ease-out 3;
+}
+
+@keyframes fhud-rmu-turn-start {
+    from {
+        box-shadow: 0 0 0 1px var(--fhud-rmu-neutral-999), 0 0 0 4px var(--fhud-rmu-accent-hover), 0 0 14px 4px var(--fhud-rmu-accent-main);
+    }
+    to {
+        box-shadow: 0 0 0 1px var(--fhud-rmu-neutral-999), 0 0 0 10px transparent, 0 0 14px 4px transparent;
+    }
 }
 
 /* ===================================================================
@@ -1008,5 +1258,27 @@
     #tooltip.fhud-rmu-tooltip {
         transition: none;
         animation: none;
+    }
+
+    /* No pulse, turning hourglass or press nudge: a steady ring marks the token's whole turn instead. */
+    .fhud-rmu .fhud-rmu-seal,
+    .fhud-rmu .fhud-rmu-seal-icon.fhud-rmu-icon {
+        transition: none;
+    }
+
+    .fhud-rmu .fhud-rmu-seal.turn-start {
+        animation: none;
+    }
+
+    .fhud-rmu .fhud-rmu-seal.end-turn {
+        box-shadow: 0 0 0 2px var(--fhud-rmu-accent-hover);
+    }
+
+    .fhud-rmu-seal.end-turn:hover .fhud-rmu-seal-icon {
+        rotate: none;
+    }
+
+    .fhud-rmu .fhud-rmu-seal:active {
+        translate: none;
     }
 }

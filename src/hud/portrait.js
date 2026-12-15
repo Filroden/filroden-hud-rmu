@@ -1,13 +1,14 @@
 /**
  * The portrait's view model: the token's image and name, the level badge, the HP and PP bars,
- * and the key numbers (DB, BMR, penalty), each with its tooltip.
+ * the key numbers (DB, BMR, penalty), each with its tooltip, and the row of condition icons.
  *
  * Every value is read from the actor's derived data, so the extended data must have been
  * derived first.
  */
 
-import { I18N_PREFIX } from "../constants.js";
+import { CONDITION_DISPLAY, CONDITION_ICONS_PER_ROW, CONDITION_ROWS, I18N_PREFIX } from "../constants.js";
 import { buildTooltip, formatBonus } from "../format.js";
+import { buildConditionIcons } from "../rmu/effects.js";
 import { sharedTerm, skillName } from "../rmu/names.js";
 import { movementText } from "../rmu/units.js";
 
@@ -188,15 +189,45 @@ function penaltyStat(system) {
 }
 
 /**
+ * The condition icons row, at most CONDITION_ROWS rows. When there are more icons than fit,
+ * the last place shows "+N" instead, with the names of the icons it stands for in its tooltip.
+ * @param {Array<object>} icons - From buildConditionIcons, in order.
+ * @returns {{icons: Array<object>, overflow: {text: string, tooltip: string}|null}|null} Null
+ *   when there is nothing to show, so the row is not drawn.
+ */
+export function conditionRow(icons) {
+    if (!icons.length) return null;
+    const limit = CONDITION_ICONS_PER_ROW * CONDITION_ROWS;
+    if (icons.length <= limit) return { icons, overflow: null };
+    const shown = icons.slice(0, limit - 1);
+    const rest = icons.slice(limit - 1);
+    return {
+        icons: shown,
+        overflow: {
+            text: `+${rest.length}`,
+            tooltip: buildTooltip({
+                title: game.i18n.format(`${I18N_PREFIX}.Condition.More`, { count: rest.length }),
+                note: rest.map((icon) => icon.name).join(", "),
+                hint: game.i18n.localize(`${I18N_PREFIX}.Tooltip.OpenConditions`),
+            }),
+        },
+    };
+}
+
+/**
  * The portrait's view model for a token.
  * @param {Token} token
+ * @param {string} [conditionDisplay] - Which effects the condition icons show (a
+ *   CONDITION_DISPLAY value).
  * @returns {object}
  */
-export function buildPortrait(token) {
+export function buildPortrait(token, conditionDisplay = CONDITION_DISPLAY.token) {
     const actor = token.actor;
     const system = actor?.system ?? {};
     const name = token.document?.name || actor?.name || "";
     const level = numberOrNull(system.experience?.level);
+    const stats = [defensiveBonusStat(system), movementStat(system), penaltyStat(system)].filter(Boolean);
+    const conditions = conditionRow(buildConditionIcons(actor, conditionDisplay));
     return {
         name,
         img: portraitImage(token),
@@ -205,6 +236,8 @@ export function buildPortrait(token) {
         levelTooltip: level === null ? "" : buildTooltip({ title: game.i18n.format(`${I18N_PREFIX}.Portrait.Level`, { level }) }),
         hp: hitPointsBar(system),
         pp: powerPointsBar(system),
-        stats: [defensiveBonusStat(system), movementStat(system), penaltyStat(system)].filter(Boolean),
+        stats,
+        conditions,
+        showStats: Boolean(stats.length || conditions),
     };
 }

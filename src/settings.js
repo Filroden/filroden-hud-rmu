@@ -9,7 +9,7 @@
  * two entries only pass the user's choice on to the layout object.
  */
 
-import { ALIGNMENT, I18N_PREFIX, KEYBINDING, MODULE_ID, ORIENTATION, SETTING, TRAY_FILTER } from "./constants.js";
+import { ALIGNMENT, CONDITION_DISPLAY, I18N_PREFIX, KEYBINDING, MODULE_ID, ORIENTATION, SETTING, TRAY_FILTER } from "./constants.js";
 
 /** The layout used until the user changes it. A null anchor means "the default place". */
 const DEFAULT_LAYOUT = Object.freeze({
@@ -80,6 +80,14 @@ export async function updateLayout(changes) {
  */
 export function isHudEnabled() {
     return readSetting(SETTING.enabled, true) !== false;
+}
+
+/**
+ * Which effects the portrait's condition icons show.
+ * @returns {string} A CONDITION_DISPLAY value.
+ */
+export function getConditionDisplay() {
+    return choiceOr(readSetting(SETTING.conditionIcons, CONDITION_DISPLAY.token), CONDITION_DISPLAY, CONDITION_DISPLAY.token);
 }
 
 /**
@@ -162,8 +170,10 @@ function registerLayoutChoice(key, values, keyPrefix, onChange) {
  * @param {Function} callbacks.onEnabledChange - Called when the user shows or hides the HUD.
  * @param {Function} callbacks.onLayoutChange - Called when orientation or alignment changes.
  * @param {Function} callbacks.onResetPosition - Called when the user resets the HUD's place.
+ * @param {Function} callbacks.onDisplayChange - Called when a choice of what the HUD shows
+ *   changes (the condition icons).
  */
-export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosition }) {
+export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosition, onDisplayChange }) {
     game.settings.register(MODULE_ID, SETTING.enabled, {
         name: game.i18n.localize(`${I18N_PREFIX}.Setting.Enabled.Name`),
         hint: game.i18n.localize(`${I18N_PREFIX}.Setting.Enabled.Hint`),
@@ -188,6 +198,16 @@ export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosit
         icon: "fa-solid fa-arrows-to-dot",
         type: resetPositionMenu(onResetPosition),
         restricted: false,
+    });
+    game.settings.register(MODULE_ID, SETTING.conditionIcons, {
+        name: game.i18n.localize(`${I18N_PREFIX}.Setting.ConditionIcons.Name`),
+        hint: game.i18n.localize(`${I18N_PREFIX}.Setting.ConditionIcons.Hint`),
+        scope: "client",
+        config: true,
+        type: String,
+        choices: localizedChoices(CONDITION_DISPLAY, `${I18N_PREFIX}.Setting.ConditionIcons`),
+        default: CONDITION_DISPLAY.token,
+        onChange: onDisplayChange,
     });
     for (const filter of Object.values(TRAY_FILTER)) {
         game.settings.register(MODULE_ID, filter.setting, {

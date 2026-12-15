@@ -25,6 +25,7 @@ const KEY_PREFIX = Object.freeze({
     spellListTypes: "RMU.SpellListType",
     realms: "RMU.RealmsOfMagic",
     equipmentStates: "RMU.EquipmentState",
+    effects: "RMU.Effects",
 });
 
 /** Separator between a spell list's key and its spells' keys ("RMU.SpellList.Hiding.spells.Blur.name"). */
@@ -271,6 +272,38 @@ export function resistanceName(resistance) {
  */
 export function sharedTerm(systemKey, moduleKey) {
     return keyText(systemKey, false) ?? keyText(moduleKey, false) ?? keyText(systemKey) ?? game.i18n.localize(moduleKey);
+}
+
+/**
+ * Text the HUD shares with the RMU system and fills with values ("Round {round}"), in the same
+ * order of preference as sharedTerm: the system's text in the current language, the module's
+ * own, then the system's English.
+ * @param {string} systemKey - The system's language key.
+ * @param {string} moduleKey - This module's language key for the same text.
+ * @param {object} data - Values for the placeholders.
+ * @returns {string}
+ */
+export function sharedFormat(systemKey, moduleKey, data) {
+    const candidates = [
+        { key: systemKey, fallback: false },
+        { key: moduleKey, fallback: false },
+        { key: systemKey, fallback: true },
+    ];
+    const chosen = candidates.find((candidate) => keyText(candidate.key, candidate.fallback))?.key ?? moduleKey;
+    return game.i18n.format(chosen, data);
+}
+
+/**
+ * An active effect's name ("Bleeding" for the system's Bleed effect), through the system's
+ * RMU.Effects terms, so condition names follow the user's language; an effect without a term
+ * (a spell's effect, one added by hand) is shown by its own name.
+ * @param {object} effect - An ActiveEffect.
+ * @returns {string}
+ */
+export function effectName(effect) {
+    const name = effect?.name ?? "";
+    if (typeof name !== "string" || name === "" || name.includes(".")) return name ?? "";
+    return keyText(`${KEY_PREFIX.effects}.${name}`) ?? name;
 }
 
 /**

@@ -25,6 +25,7 @@ export const TEMPLATE = Object.freeze({
     portrait: `${TEMPLATE_ROOT}/parts/portrait.hbs`,
     rail: `${TEMPLATE_ROOT}/parts/rail.hbs`,
     tile: `${TEMPLATE_ROOT}/parts/tile.hbs`,
+    turn: `${TEMPLATE_ROOT}/parts/turn.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -185,6 +186,7 @@ export const SETTING = Object.freeze({
     rankedOnly: "rankedOnly",
     instantaneousOnly: "instantaneousOnly",
     subconsciousOnly: "subconsciousOnly",
+    conditionIcons: "conditionIcons",
 });
 
 /**
@@ -220,6 +222,63 @@ export const TRAY_FILTER = Object.freeze({
         hintKey: `${I18N_PREFIX}.Tooltip.SubconsciousOnly`,
     },
 });
+
+/**
+ * The turn button's states. Each names the class that gives the button its colours (cssClass),
+ * the icon class drawn on it, and whether a click does anything (a state that cannot act still
+ * shows its tooltip, which says why).
+ *   rest: no combat in view has started.
+ *   restBlocked: the viewed combat has started but the token is not in it.
+ *   initiative: the token's combatant has no initiative yet.
+ *   endTurn: it is the token's turn.
+ *   waiting: another combatant's turn, or the initiative dice are still settling.
+ */
+export const TURN_STATE = Object.freeze({
+    rest: { id: "rest", cssClass: "rest", icon: "bedtime", actionable: true },
+    restBlocked: { id: "restBlocked", cssClass: "rest blocked", icon: "bedtime", actionable: false },
+    initiative: { id: "initiative", cssClass: "initiative", icon: "swords", actionable: true },
+    endTurn: { id: "endTurn", cssClass: "end-turn", icon: "hourglass-bottom", actionable: true },
+    waiting: { id: "waiting", cssClass: "waiting", icon: "hourglass-empty", actionable: false },
+});
+
+/** How long the turn button pulses when the token's turn starts: three pulses of 0.8 seconds. */
+export const TURN_PULSE_MS = 2400;
+
+/**
+ * Which effects the portrait's condition icons show (the Condition icons setting).
+ *   token: the icons Foundry draws on the token (each effect's own Show Icon choice).
+ *   all: every active effect on the sheet's Conditions tab, wounds aside.
+ *   combat: the combat conditions only (COMBAT_CONDITION).
+ */
+export const CONDITION_DISPLAY = Object.freeze({
+    token: "token",
+    all: "all",
+    combat: "combat",
+});
+
+/** Icons in one row of the portrait's condition icons, and the most rows shown. */
+export const CONDITION_ICONS_PER_ROW = 6;
+export const CONDITION_ROWS = 2;
+
+/**
+ * The RMU combat conditions, which take the danger tint and come first in the row. Most are
+ * recognised by the effect's system type; bleeding and dying share the type "injury" with
+ * ordinary wounds, so those two are recognised by the system's untranslated effect name.
+ */
+export const COMBAT_CONDITION = Object.freeze({
+    types: Object.freeze(new Set(["stun", "prone", "staggered", "off-balance", "grappled", "sleep", "paralyzed"])),
+    names: Object.freeze(new Set(["Bleed", "Dying"])),
+});
+
+/**
+ * The untranslated name of the system's wound effects. Each wound is one row of the sheet's
+ * injury table, and their penalties are summed in the portrait's penalty figure, so they get no
+ * icon of their own.
+ */
+export const WOUND_EFFECT_NAME = "Wound";
+
+/** The tab of the RMU actor sheet that lists the actor's conditions and effects. */
+export const SHEET_CONDITIONS_TAB = Object.freeze({ group: "primary", tab: "conditions" });
 
 /** Keys of this module's keybindings. */
 export const KEYBINDING = Object.freeze({

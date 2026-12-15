@@ -193,6 +193,13 @@
     --fhud-rmu-color-warning: var(--fhud-rmu-warning);
     --fhud-rmu-color-danger: var(--fhud-rmu-danger);
 
+    /* --- Effect icons (light glyphs made for the token, so always on a dark tile) --- */
+    --fhud-rmu-effect-bg: var(--fhud-rmu-main-900);
+    --fhud-rmu-effect-border: var(--fhud-rmu-main-800);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-main-200);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 30%, var(--fhud-rmu-main-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, transparent);
+
     /* --- Shadows --- */
     --fhud-rmu-shadow-window: 0 0 10px rgba(0, 0, 0, 0.85);
     --fhud-rmu-shadow-popout: 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -233,6 +240,13 @@
     --fhud-rmu-color-success: hsl(130, 60%, 35%);
     --fhud-rmu-color-warning: hsl(33, 100%, 35%);
     --fhud-rmu-color-danger: hsl(4, 90%, 45%);
+
+    /* --- Effect icons (light glyphs made for the token, so always on a dark tile) --- */
+    --fhud-rmu-effect-bg: var(--fhud-rmu-main-800);
+    --fhud-rmu-effect-border: var(--fhud-rmu-main-900);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-main-100);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 85%, var(--fhud-rmu-main-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, var(--fhud-rmu-main-900));
 
     /* --- Shadows --- */
     --fhud-rmu-shadow-window: 0 8px 24px rgba(0, 0, 0, 0.15);

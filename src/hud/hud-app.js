@@ -3,23 +3,24 @@
  * and the tray the rail opens.
  *
  * It is created once, when the game is ready, and rendered or closed as the followed token
- * changes. It has two parts: "bar" (grip, portrait, rail) and "tray", so the tray can be
+ * changes. It has two parts: "bar" (grip, portrait, rail, turn button) and "tray", so the tray can be
  * re-rendered on its own (typing in its search box, choosing a tab, a chip or a list, turning a
- * page). Its place
- * on screen is managed here rather than by Foundry's window positioning: see placement.js for
- * the rules.
+ * page), and the bar on its own when only the combat moves on. Its place on screen is managed
+ * here rather than by Foundry's window positioning: see placement.js for the rules.
  */
 
-import { HUE_CLASS, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CLASS, TOOLTIP_CLASS } from "../constants.js";
+import { HUE_CLASS, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
+import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
-import { getActiveFilters, getLayout, isHudEnabled, setFilterOn, updateLayout } from "../settings.js";
-import { useTile } from "./actions.js";
+import { getActiveFilters, getConditionDisplay, getLayout, isHudEnabled, setFilterOn, updateLayout } from "../settings.js";
+import { openConditionsTab, useTile, useTurn } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
 import { buildRail, buildTrayData, buildTrayView, findTile, trayHasTiles } from "./trays.js";
+import { buildTurnButton } from "./turn.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -51,7 +52,11 @@ const SELECTOR = Object.freeze({
     tray: ".fhud-rmu-tray",
     search: ".fhud-rmu-search-input",
     picker: ".fhud-rmu-picker-select",
+    seal: ".fhud-rmu-seal",
 });
+
+/** Class that runs the turn button's pulse (see the stylesheet). */
+const TURN_START_CLASS = "turn-start";
 
 /** The HUD's parts, for renders of only some of them. */
 const PART = Object.freeze({ bar: "bar", tray: "tray" });
@@ -140,6 +145,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             chooseGroup: FilrodenHud.#onChooseGroup,
             turnPage: FilrodenHud.#onTurnPage,
             toggleFilter: FilrodenHud.#onToggleFilter,
+            useTurn: FilrodenHud.#onUseTurn,
+            openConditions: FilrodenHud.#onOpenConditions,
         },
     };
 
@@ -192,8 +199,27 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     /** The HUD's box while it is being dragged by its grip, or null. */
     #dragBox = null;
 
+    /** Whether a click on the turn button is still being handled, so a double click acts once. */
+    #turnBusy = false;
+
+    /** The key of the token's turn the turn button last pulsed for (see turnKey in combat.js). */
+    #pulseKey = null;
+
+    /** When that pulse started, in milliseconds since the epoch. */
+    #pulseStart = 0;
+
     /** Refreshes the HUD once a burst of changes has settled. */
     scheduleRefresh = foundry.utils.debounce(() => this.refresh(), REFRESH_DELAY_MS);
+
+    /**
+     * Re-renders the bar alone once a burst of combat changes has settled. A combat change
+     * alters only the turn button (and the condition icons' time left), so the actor is not
+     * derived again and the trays are not rebuilt: a caster with thousands of spells is not
+     * rebuilt at every turn.
+     */
+    scheduleBarRefresh = foundry.utils.debounce(() => {
+        if (this.rendered && this.#token) this.#renderParts(PART.bar);
+    }, REFRESH_DELAY_MS);
 
     /**
      * Works out which token to show, derives its extended data and renders the HUD, or closes
@@ -319,7 +345,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             railLabel: game.i18n.localize(`${I18N_PREFIX}.Hud.Actions`),
             gripLabel: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`),
             gripTooltip: buildTooltip({ title: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`) }),
-            portrait: this.#token ? buildPortrait(this.#token) : null,
+            portrait: this.#token ? buildPortrait(this.#token, getConditionDisplay()) : null,
+            turn: this.#token ? buildTurnButton(this.#token, viewedCombat()) : null,
             rail: buildRail(this.#trayData, this.#openTray, filters),
             tray: this.#trayView(filters),
             labels: {
@@ -350,12 +377,38 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const parts = options.parts ?? Object.values(PART);
         if (parts.includes(PART.bar)) {
             this.element.querySelector(SELECTOR.grip)?.addEventListener("pointerdown", (event) => this.#onGripPointerDown(event));
+            this.#applyTurnPulse(context.turn);
         }
         if (parts.includes(PART.tray)) {
             this.#bindSearch();
             this.#bindPicker();
         }
         this.#place();
+    }
+
+    /**
+     * Pulses the turn button when the token's turn starts (each action phase is a turn).
+     *
+     * The bar is often re-rendered just after a turn starts (the system credits action points
+     * to the combatant, which updates it), and a re-render replaces the button. So the pulse is
+     * keyed by the turn rather than tied to one render: the first render that sees a new turn
+     * of the token starts it, and any render within the pulse's length continues it from where
+     * it had got to (a negative animation delay), so it runs its three pulses once and is never
+     * replayed by a later render of the same turn.
+     * @param {object|null} turn - The turn button's view model.
+     */
+    #applyTurnPulse(turn) {
+        const seal = this.element.querySelector(SELECTOR.seal);
+        if (!seal || !turn?.turnKey) return;
+        const now = Date.now();
+        if (turn.turnKey !== this.#pulseKey) {
+            this.#pulseKey = turn.turnKey;
+            this.#pulseStart = now;
+        }
+        const elapsed = now - this.#pulseStart;
+        if (elapsed >= TURN_PULSE_MS) return;
+        seal.style.animationDelay = `-${elapsed}ms`;
+        seal.classList.add(TURN_START_CLASS);
     }
 
     /**
@@ -619,6 +672,36 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     static #onOpenSheet() {
         this.#token?.actor?.sheet?.render({ force: true });
+    }
+
+    /**
+     * Uses the turn button: Rest, roll initiative or end the turn. Clicks that come while the
+     * last one is still being handled (the roll, or the GM's client advancing the turn) are
+     * ignored, so a double click cannot end two turns.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The button, whose data-state names the state it showed.
+     * @returns {Promise<void>}
+     */
+    static async #onUseTurn(_event, target) {
+        const token = this.#token;
+        if (!token || this.#turnBusy) return;
+        this.#turnBusy = true;
+        try {
+            game.tooltip?.deactivate();
+            await useTurn(token, target.dataset.state);
+        } finally {
+            this.#turnBusy = false;
+        }
+    }
+
+    /**
+     * Opens the shown actor's sheet on its Conditions tab (a condition icon's click).
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onOpenConditions() {
+        await openConditionsTab(this.#token?.actor ?? null);
     }
 
     /**

@@ -25,9 +25,10 @@ Hooks.once("init", () => {
         onEnabledChange: () => hud?.scheduleRefresh(),
         onLayoutChange: () => hud?.applyLayout(),
         onResetPosition: () => hud?.resetPosition(),
+        onDisplayChange: () => hud?.scheduleBarRefresh(),
     });
     registerKeybindings({ onCloseTray: () => hud?.closeTray() ?? false });
-    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile]);
+    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile, TEMPLATE.turn]);
 });
 
 Hooks.once("ready", () => {
