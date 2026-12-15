@@ -9,7 +9,7 @@
  * two entries only pass the user's choice on to the layout object.
  */
 
-import { ALIGNMENT, I18N_PREFIX, KEYBINDING, MODULE_ID, ORIENTATION, SETTING } from "./constants.js";
+import { ALIGNMENT, I18N_PREFIX, KEYBINDING, MODULE_ID, ORIENTATION, SETTING, TRAY_FILTER } from "./constants.js";
 
 /** The layout used until the user changes it. A null anchor means "the default place". */
 const DEFAULT_LAYOUT = Object.freeze({
@@ -83,20 +83,25 @@ export function isHudEnabled() {
 }
 
 /**
- * Whether the Skills tray shows only skills with ranks.
- * @returns {boolean}
+ * The tray filters (TRAY_FILTER) the user has turned on.
+ * @returns {Array<string>} Filter ids.
  */
-export function isRankedOnly() {
-    return readSetting(SETTING.rankedOnly, false) === true;
+export function getActiveFilters() {
+    return Object.values(TRAY_FILTER)
+        .filter((filter) => readSetting(filter.setting, false) === true)
+        .map((filter) => filter.id);
 }
 
 /**
- * Saves the Skills tray's Ranked only choice.
- * @param {boolean} rankedOnly
+ * Saves whether a tray filter is on.
+ * @param {string} filterId - A TRAY_FILTER id.
+ * @param {boolean} on
  * @returns {Promise<void>}
  */
-export async function setRankedOnly(rankedOnly) {
-    await game.settings.set(MODULE_ID, SETTING.rankedOnly, Boolean(rankedOnly));
+export async function setFilterOn(filterId, on) {
+    const filter = Object.values(TRAY_FILTER).find((entry) => entry.id === filterId);
+    if (!filter) return;
+    await game.settings.set(MODULE_ID, filter.setting, Boolean(on));
 }
 
 /**
@@ -184,12 +189,14 @@ export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosit
         type: resetPositionMenu(onResetPosition),
         restricted: false,
     });
-    game.settings.register(MODULE_ID, SETTING.rankedOnly, {
-        scope: "client",
-        config: false,
-        type: Boolean,
-        default: false,
-    });
+    for (const filter of Object.values(TRAY_FILTER)) {
+        game.settings.register(MODULE_ID, filter.setting, {
+            scope: "client",
+            config: false,
+            type: Boolean,
+            default: false,
+        });
+    }
 }
 
 /**

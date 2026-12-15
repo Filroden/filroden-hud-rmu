@@ -1,6 +1,7 @@
 /**
- * The right-click menu on the HUD's tiles: Equip or Unequip, and Open Item, for a tile made
- * from one of the actor's items (an attack with a weapon). Tiles without an item (skills,
+ * The right-click menu on the HUD's tiles and section titles: Equip or Unequip, and Open Item,
+ * for an element made from one of the actor's items (an attack tile with a weapon, a magic
+ * item's section title in the Items tray). Elements without an item (skills, spells,
  * resistances, an unarmed strike) have no menu yet.
  *
  * The menu is Foundry's own ContextMenu, so it behaves like every other right-click menu in
@@ -13,8 +14,8 @@
 import { I18N_PREFIX } from "../constants.js";
 import { getActorItem, hasEquippedState, isItemEquipped, openItemSheet, toggleEquipped } from "../rmu/items.js";
 
-/** The tiles that have a menu: those that carry the id of one of the actor's items. */
-const MENU_TILE_SELECTOR = ".fhud-rmu-tile[data-item-id]";
+/** The elements that have a menu: tiles and section titles that carry the id of one of the actor's items. */
+const MENU_TILE_SELECTOR = ".fhud-rmu-tile[data-item-id], .fhud-rmu-section-title[data-item-id]";
 
 /** Class on the menu's element that the module stylesheet styles. */
 const MENU_CLASS = "fhud-rmu-menu";

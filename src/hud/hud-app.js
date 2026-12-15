@@ -4,7 +4,8 @@
  *
  * It is created once, when the game is ready, and rendered or closed as the followed token
  * changes. It has two parts: "bar" (grip, portrait, rail) and "tray", so the tray can be
- * re-rendered on its own (typing in its search box, choosing a chip, turning a page). Its place
+ * re-rendered on its own (typing in its search box, choosing a tab, a chip or a list, turning a
+ * page). Its place
  * on screen is managed here rather than by Foundry's window positioning: see placement.js for
  * the rules.
  */
@@ -12,7 +13,7 @@
 import { HUE_CLASS, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CLASS, TOOLTIP_CLASS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { deriveExtendedData } from "../rmu/derive.js";
-import { getLayout, isHudEnabled, isRankedOnly, setRankedOnly, updateLayout } from "../settings.js";
+import { getActiveFilters, getLayout, isHudEnabled, setFilterOn, updateLayout } from "../settings.js";
 import { useTile } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, trayBox } from "./placement.js";
@@ -49,6 +50,7 @@ const SELECTOR = Object.freeze({
     grip: ".fhud-rmu-grip",
     tray: ".fhud-rmu-tray",
     search: ".fhud-rmu-search-input",
+    picker: ".fhud-rmu-picker-select",
 });
 
 /** The HUD's parts, for renders of only some of them. */
@@ -134,9 +136,10 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             openSheet: FilrodenHud.#onOpenSheet,
             toggleTray: FilrodenHud.#onToggleTray,
             useTile: FilrodenHud.#onUseTile,
+            chooseTab: FilrodenHud.#onChooseTab,
             chooseGroup: FilrodenHud.#onChooseGroup,
             turnPage: FilrodenHud.#onTurnPage,
-            toggleRankedOnly: FilrodenHud.#onToggleRankedOnly,
+            toggleFilter: FilrodenHud.#onToggleFilter,
         },
     };
 
@@ -156,8 +159,15 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     #openTray = null;
 
     /**
-     * The group chosen in each tray that shows one group at a time (the Skills tray's category),
-     * by actor and tray, so switching tokens and back keeps each actor's choice for the session.
+     * The tab chosen in each tray with tabs (the Spells tray's list type), by actor and tray, so
+     * switching tokens and back keeps each actor's choice for the session.
+     */
+    #chosenTabs = new Map();
+
+    /**
+     * The group chosen in each tray that shows one group at a time (the Skills tray's category,
+     * the Spells tray's list), by actor, tray and tab, so each tab remembers its own list and
+     * switching tokens and back keeps each actor's choice for the session.
      */
     #chosenGroups = new Map();
 
@@ -206,7 +216,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#token = token;
         setTooltipTheme(hudThemeClasses());
         this.#trayData = buildTrayData(token.actor);
-        if (this.#openTray && !trayHasTiles(this.#trayData, this.#openTray, isRankedOnly())) this.#resetTray();
+        if (this.#openTray && !trayHasTiles(this.#trayData, this.#openTray)) this.#resetTray();
         try {
             await this.render({ force: true });
         } catch (error) {
@@ -300,7 +310,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const context = await super._prepareContext(options);
         const themeClasses = hudThemeClasses();
         setTooltipTheme(themeClasses);
-        const rankedOnly = isRankedOnly();
+        const filters = getActiveFilters();
         return {
             ...context,
             themeClasses,
@@ -310,8 +320,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             gripLabel: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`),
             gripTooltip: buildTooltip({ title: game.i18n.localize(`${I18N_PREFIX}.Tooltip.Drag`) }),
             portrait: this.#token ? buildPortrait(this.#token) : null,
-            rail: buildRail(this.#trayData, this.#openTray, rankedOnly),
-            tray: this.#trayView(rankedOnly),
+            rail: buildRail(this.#trayData, this.#openTray, filters),
+            tray: this.#trayView(filters),
             labels: {
                 previousPage: game.i18n.localize(`${I18N_PREFIX}.Tray.PreviousPage`),
                 nextPage: game.i18n.localize(`${I18N_PREFIX}.Tray.NextPage`),
@@ -341,36 +351,51 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         if (parts.includes(PART.bar)) {
             this.element.querySelector(SELECTOR.grip)?.addEventListener("pointerdown", (event) => this.#onGripPointerDown(event));
         }
-        if (parts.includes(PART.tray)) this.#bindSearch();
+        if (parts.includes(PART.tray)) {
+            this.#bindSearch();
+            this.#bindPicker();
+        }
         this.#place();
     }
 
     /**
      * The open tray's view, keeping the group and page it actually shows (the asked-for ones
-     * may no longer exist after a change to the actor or the Ranked only toggle).
-     * @param {boolean} rankedOnly
+     * may no longer exist after a change to the actor or a filter).
+     * @param {Array<string>} filters - The ids of the filters turned on.
      * @returns {object|null}
      */
-    #trayView(rankedOnly) {
+    #trayView(filters) {
+        const tabId = this.#chosenTabs.get(this.#trayKey()) ?? null;
         const view = buildTrayView(this.#trayData, {
             trayId: this.#openTray,
-            groupId: this.#chosenGroups.get(this.#groupKey()) ?? null,
+            tabId,
+            groupId: this.#chosenGroups.get(this.#groupKey(tabId)) ?? null,
             page: this.#page,
             search: this.#search,
-            rankedOnly,
+            filters,
         });
         if (!view) return null;
         this.#page = view.page;
-        if (view.groupId) this.#chosenGroups.set(this.#groupKey(), view.groupId);
+        if (view.tabId) this.#chosenTabs.set(this.#trayKey(), view.tabId);
+        if (view.groupId) this.#chosenGroups.set(this.#groupKey(view.tabId), view.groupId);
         return view;
     }
 
     /**
-     * The key of the open tray's chosen group in #chosenGroups.
+     * The key of the open tray for the shown actor, in #chosenTabs.
      * @returns {string}
      */
-    #groupKey() {
+    #trayKey() {
         return `${this.#token?.actor?.id ?? ""}:${this.#openTray ?? ""}`;
+    }
+
+    /**
+     * The key of a tab's chosen group in #chosenGroups; a tray without tabs has one per tray.
+     * @param {string|null} [tabId] - The tab; the open tray's chosen tab when not given.
+     * @returns {string}
+     */
+    #groupKey(tabId = this.#chosenTabs.get(this.#trayKey()) ?? null) {
+        return tabId ? `${this.#trayKey()}:${tabId}` : this.#trayKey();
     }
 
     /** Closes the tray in the HUD's state, forgetting its page and search (not its chosen group). */
@@ -412,6 +437,25 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             input.setSelectionRange(this.#searchFocus.start, this.#searchFocus.end);
         }
         this.#searchFocus = null;
+    }
+
+    /**
+     * Listens to the list picker (shown in place of chips when a tab has too many lists): choosing
+     * a list shows it, as a chip would.
+     */
+    #bindPicker() {
+        const select = this.element.querySelector(SELECTOR.picker);
+        select?.addEventListener("change", () => this.#chooseGroup(select.value));
+    }
+
+    /**
+     * Shows another group of the open tray, from its first page.
+     * @param {string} groupId
+     */
+    #chooseGroup(groupId) {
+        this.#chosenGroups.set(this.#groupKey(), groupId);
+        this.#page = 0;
+        this.#renderParts(PART.tray);
     }
 
     /**
@@ -611,15 +655,27 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Shows another group of the open tray (a Skills category chip), from its first page.
+     * Shows another tab of the open tray (a Spells list type), on the list last chosen in it or
+     * its first, from the first page.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The tab, whose data-tab names it.
+     */
+    static #onChooseTab(_event, target) {
+        this.#chosenTabs.set(this.#trayKey(), target.dataset.tab);
+        this.#page = 0;
+        this.#renderParts(PART.tray);
+    }
+
+    /**
+     * Shows another group of the open tray (a Skills category or Spells list chip), from its
+     * first page.
      * @this {FilrodenHud}
      * @param {PointerEvent} _event
      * @param {HTMLElement} target - The chip, whose data-group names the group.
      */
     static #onChooseGroup(_event, target) {
-        this.#chosenGroups.set(this.#groupKey(), target.dataset.group);
-        this.#page = 0;
-        this.#renderParts(PART.tray);
+        this.#chooseGroup(target.dataset.group);
     }
 
     /**
@@ -634,16 +690,19 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Turns the Skills tray's Ranked only filter on or off, saving the choice. The rail's count
-     * follows, so the bar is re-rendered too.
+     * Turns one of the open tray's filters (Ranked only, Instantaneous, Subconscious) on or off,
+     * saving the choice, and goes back to the first page. The rail's count follows, so the bar
+     * is re-rendered too. The tray stays open even when the filter hides everything, so the
+     * filter can be turned off again.
      * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The toggle, whose data-filter names the filter.
      * @returns {Promise<void>}
      */
-    static async #onToggleRankedOnly() {
-        const rankedOnly = !isRankedOnly();
-        await setRankedOnly(rankedOnly);
+    static async #onToggleFilter(_event, target) {
+        const filterId = target.dataset.filter;
+        await setFilterOn(filterId, !getActiveFilters().includes(filterId));
         this.#page = 0;
-        if (!trayHasTiles(this.#trayData, this.#openTray, rankedOnly)) this.#resetTray();
         this.#renderParts(PART.bar, PART.tray);
     }
 }

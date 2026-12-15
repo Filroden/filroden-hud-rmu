@@ -105,3 +105,18 @@ export function buildTooltip({ title, value, subtitle, rows = [], note, hint }) 
     if (hint) parts.push(`<p class="fhud-rmu-tooltip-hint">${escapeHTML(hint)}</p>`);
     return `<div class="fhud-rmu-tooltip-body ${escapeHTML(tooltipThemeClasses)}">${parts.join("")}</div>`;
 }
+
+/**
+ * Gives a tile a tooltip that is built the first time it is read, then kept. A tray with
+ * thousands of tiles (a high-level caster's spells) then builds only the tooltips of the tiles
+ * it draws, not all of them on every refresh. The tooltip takes the theme in use when it is
+ * first read.
+ * @param {object} tile
+ * @param {() => string} build - Builds the tooltip's HTML (with buildTooltip).
+ * @returns {object} The same tile.
+ */
+export function withLazyTooltip(tile, build) {
+    let html = null;
+    Object.defineProperty(tile, "tooltip", { enumerable: true, configurable: true, get: () => (html ??= build()) });
+    return tile;
+}

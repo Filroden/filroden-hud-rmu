@@ -4,25 +4,51 @@
  * search results).
  *
  * Nothing here touches the HUD's element or the actor's documents: the HUD passes in the tiles
- * it built on its last refresh and its tray state (open tray, chosen group, page, search text,
- * Ranked only), so the same functions can be checked outside Foundry.
+ * it built on its last refresh and its tray state (open tray, chosen tab and group, page,
+ * search text, filters turned on), so the same functions can be checked outside Foundry.
+ *
+ * A group is { id, name, tiles } and may also carry: countLabel (the section title's count, in
+ * place of the number of tiles: text, or a function given the number of tiles shown, so a
+ * filtered list counts what it shows), action (one tile shown as a button in the section's
+ * title), tab and tabName (the tab it belongs to, in a tray with tabs), tabCountsTiles (it adds
+ * its number of tiles to its tab's count, rather than 1), showDetail (its tiles show their
+ * detail line), repeats (its
+ * tiles also appear in other groups, so search and counts skip it), and itemId with
+ * titleTooltip (the item its section title stands for, which gives the title the item's
+ * right-click menu).
+ *
+ * Tiles fill each section down its columns, then across: a section knows how many rows its
+ * tiles take, so a list reads top to bottom in the first column before it moves on.
  */
 
-import { I18N_PREFIX, ROWS_PER_PAGE, TRAY, TRAY_COLUMNS } from "../constants.js";
+import { CHIP_LIMIT, I18N_PREFIX, ROWS_PER_PAGE, TRAY, TRAY_COLUMNS, TRAY_FILTER } from "../constants.js";
 import { buildTooltip } from "../format.js";
 import { buildAttackSections } from "../rmu/attacks.js";
+import { sharedTerm } from "../rmu/names.js";
 import { buildMiscSections } from "../rmu/resistances.js";
 import { buildSkillCategories } from "../rmu/skills.js";
+import { buildItemSpellGroups, buildSpellGroups } from "../rmu/spells.js";
 
-/** Tiles on one page of a paged section, and the most search results shown at once. */
+/** Tiles on one page of a paged section or of the search results. */
 const TILES_PER_PAGE = ROWS_PER_PAGE * TRAY_COLUMNS;
 
 /** Splits search text into words. */
 const WORD_SEPARATOR = /\s+/u;
 
 /**
+ * Whether a tile passes each tray filter, by TRAY_FILTER id. A tile without the flag a filter
+ * looks for (an attack, a resistance) never passes it, but filters only apply in the trays
+ * that offer them.
+ */
+const FILTER_TEST = Object.freeze({
+    [TRAY_FILTER.ranked.id]: (tile) => !tile.unranked,
+    [TRAY_FILTER.instantaneous.id]: (tile) => tile.instantaneous === true,
+    [TRAY_FILTER.subconscious.id]: (tile) => tile.subconscious === true,
+});
+
+/**
  * Builds the tiles of every tray for an actor, grouped as each tray shows them (attack
- * sections, skill categories, Misc sections). Built once per refresh and kept, so opening a
+ * sections, skill categories, spell lists, magic items, Misc sections). Built once per refresh and kept, so opening a
  * tray or typing in its search reads it without touching the actor again.
  * @param {Actor} actor
  * @returns {Record<string, Array<{id: string, name: string, tiles: Array<object>}>>} Tray id to
@@ -32,6 +58,8 @@ export function buildTrayData(actor) {
     return {
         [TRAY.attacks.id]: buildAttackSections(actor),
         [TRAY.skills.id]: buildSkillCategories(actor),
+        [TRAY.spells.id]: buildSpellGroups(actor),
+        [TRAY.items.id]: buildItemSpellGroups(actor),
         [TRAY.misc.id]: buildMiscSections(actor),
     };
 }
@@ -46,78 +74,124 @@ function trayDefinition(trayId) {
 }
 
 /**
- * The tiles of a group that the tray shows: all of them, or only the ranked ones when the
- * tray offers the Ranked only toggle and it is on.
+ * A tray's name: the system's term where the tray has one, otherwise the module's.
  * @param {object} tray - The tray's definition from TRAY.
+ * @returns {string}
+ */
+function trayName(tray) {
+    return tray.systemKey ? sharedTerm(tray.systemKey, tray.nameKey) : game.i18n.localize(tray.nameKey);
+}
+
+/**
+ * The filters that apply in a tray: those it offers that are turned on.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<string>} filters - The ids of the filters turned on.
+ * @returns {Array<string>}
+ */
+function trayFilters(tray, filters) {
+    return (tray.filters ?? []).filter((id) => filters.includes(id) && FILTER_TEST[id]);
+}
+
+/**
+ * The tiles of a group that pass every filter that applies.
  * @param {Array<object>} tiles
- * @param {boolean} rankedOnly
+ * @param {Array<string>} applied - From trayFilters.
  * @returns {Array<object>}
  */
-function visibleTiles(tray, tiles, rankedOnly) {
-    if (!tray.rankedFilter || !rankedOnly) return tiles;
-    return tiles.filter((tile) => !tile.unranked);
+function visibleTiles(tiles, applied) {
+    if (applied.length === 0) return tiles;
+    return tiles.filter((tile) => applied.every((id) => FILTER_TEST[id](tile)));
 }
 
 /**
  * A tray's groups with only their visible tiles, leaving out groups with none.
  * @param {object|null} data - From buildTrayData.
  * @param {object} tray - The tray's definition from TRAY.
- * @param {boolean} rankedOnly
+ * @param {Array<string>} filters - The ids of the filters turned on.
  * @returns {Array<{id: string, name: string, tiles: Array<object>}>}
  */
-function visibleGroups(data, tray, rankedOnly) {
+function visibleGroups(data, tray, filters) {
+    const applied = trayFilters(tray, filters);
     return (data?.[tray.id] ?? [])
-        .map((group) => ({ ...group, tiles: visibleTiles(tray, group.tiles, rankedOnly) }))
+        .map((group) => ({ ...group, tiles: visibleTiles(group.tiles, applied) }))
         .filter((group) => group.tiles.length > 0);
+}
+
+/**
+ * The count a section's title shows: the group's own count label (worked out from the tiles
+ * shown when it is a function), or the fallback.
+ * @param {object} group - The group, with its visible tiles.
+ * @param {string|number} fallback
+ * @returns {string|number}
+ */
+function countText(group, fallback) {
+    if (typeof group.countLabel === "function") return group.countLabel(group.tiles.length);
+    return group.countLabel ?? fallback;
+}
+
+/**
+ * The groups whose tiles are the tray's own, leaving out a group that repeats tiles found in
+ * other groups (the Favourites), so nothing is counted or found twice.
+ * @param {Array<object>} groups
+ * @returns {Array<object>}
+ */
+function ownGroups(groups) {
+    return groups.filter((group) => !group.repeats);
 }
 
 /**
  * The number of tiles a tray shows.
  * @param {object|null} data - From buildTrayData.
  * @param {object} tray - The tray's definition from TRAY.
- * @param {boolean} rankedOnly
+ * @param {Array<string>} filters - The ids of the filters turned on.
  * @returns {number}
  */
-function countVisible(data, tray, rankedOnly) {
-    return visibleGroups(data, tray, rankedOnly).reduce((total, group) => total + group.tiles.length, 0);
+function countVisible(data, tray, filters) {
+    return ownGroups(visibleGroups(data, tray, filters)).reduce((total, group) => total + group.tiles.length, 0);
 }
 
 /**
- * Whether a tray has anything to show. An empty tray's rail button is hidden, and an empty tray
- * cannot stay open.
+ * Whether a tray has anything to show before its filters. An empty tray's rail button is
+ * hidden, and an empty tray cannot stay open; a tray emptied only by its filters stays, so its
+ * filters can be turned off again.
  * @param {object|null} data - From buildTrayData.
  * @param {string} trayId
- * @param {boolean} rankedOnly
  * @returns {boolean}
  */
-export function trayHasTiles(data, trayId, rankedOnly) {
+export function trayHasTiles(data, trayId) {
     const tray = trayDefinition(trayId);
-    return Boolean(tray) && countVisible(data, tray, rankedOnly) > 0;
+    return Boolean(tray) && countVisible(data, tray, []) > 0;
 }
 
 /**
  * The Actions rail's buttons, in TRAY's order, leaving out any tray with nothing in it. Each
- * count is what the tray shows, so it follows the Ranked only toggle.
+ * count is what the tray shows, so it follows the filters. A tray whose filters hide all its
+ * tiles keeps its button (with a count of 0) while one of its filters is on, so the user can
+ * still open it and turn the filter off.
  * @param {object|null} data - From buildTrayData.
  * @param {string|null} openTray - The id of the open tray, if any.
- * @param {boolean} rankedOnly
- * @returns {Array<{id: string, name: string, icon: string, count: number, active: boolean}>}
+ * @param {Array<string>} filters - The ids of the filters turned on.
+ * @returns {Array<{id: string, name: string, tooltip: string, icon: string, count: number, active: boolean}>}
  */
-export function buildRail(data, openTray, rankedOnly) {
+export function buildRail(data, openTray, filters) {
     return Object.values(TRAY)
         .map((tray) => ({
             id: tray.id,
-            name: game.i18n.localize(tray.nameKey),
+            name: trayName(tray),
+            tooltip: buildTooltip({ title: trayName(tray) }),
             icon: tray.icon,
-            count: countVisible(data, tray, rankedOnly),
+            count: countVisible(data, tray, filters),
+            shown: countVisible(data, tray, []) > 0,
             active: tray.id === openTray,
         }))
-        .filter((button) => button.count > 0);
+        .filter((button) => button.shown)
+        .map(({ shown: _shown, ...button }) => button);
 }
 
 /**
- * A tile of a tray, by id. Tiles are looked up in their own tray, since tiles of different
- * kinds are keyed differently and only the open tray's tiles can be clicked.
+ * A tile of a tray, by id, including a section's button (Spell Mastery). Tiles are looked up
+ * in their own tray, since tiles of different kinds are keyed differently and only the open
+ * tray's tiles can be clicked.
  * @param {object|null} data - From buildTrayData.
  * @param {string|null} trayId
  * @param {string} tileId
@@ -125,6 +199,7 @@ export function buildRail(data, openTray, rankedOnly) {
  */
 export function findTile(data, trayId, tileId) {
     for (const group of data?.[trayId] ?? []) {
+        if (group.action?.id === tileId) return group.action;
         const tile = group.tiles.find((entry) => entry.id === tileId);
         if (tile) return tile;
     }
@@ -194,8 +269,10 @@ function compareMatches(firstWord) {
 }
 
 /**
- * The tiles of a tray that match the search: every word must appear in the tile's name or its
- * detail line (so "lore" finds every Lore skill, and "climb" finds Climbing).
+ * The tiles of a tray that match the search: every word must appear in the tile's name, its
+ * detail line or its keywords (so "lore" finds every Lore skill, "climb" finds Climbing,
+ * "hiding" finds every spell of the Hiding list, and "instantaneous" every instantaneous
+ * spell).
  * @param {Array<{tiles: Array<object>}>} groups - The tray's visible groups.
  * @param {string} search
  * @returns {Array<object>} Best first.
@@ -203,32 +280,35 @@ function compareMatches(firstWord) {
 export function searchTiles(groups, search) {
     const words = searchWords(search);
     if (words.length === 0) return [];
-    const matches = groups
+    const matches = ownGroups(groups)
         .flatMap((group) => group.tiles)
         .filter((tile) => {
-            const text = searchCase(`${tile.name} ${tile.detail ?? ""}`);
+            const text = searchCase(`${tile.name} ${tile.detail ?? ""} ${tile.keywords ?? ""}`);
             return words.every((word) => text.includes(word));
         });
     return matches.sort(compareMatches(words[0]));
 }
 
 /**
- * The search results as one section, capped at one page. What is left over is counted, so
- * the user knows to type more rather than page.
+ * The search results as one section, paged like any other section, so a broad search (a
+ * keyword such as "instantaneous") can still be read to its end. Each result shows its detail
+ * line, since results come from several groups.
  * @param {Array<{tiles: Array<object>}>} groups
  * @param {string} search
- * @returns {{sections: Array<object>, more: string|null, empty: string|null}}
+ * @param {number} page - The page asked for, from 0.
+ * @returns {{sections: Array<object>, empty: string|null, page: number}}
  */
-function searchView(groups, search) {
+function searchView(groups, search, page) {
     const matches = searchTiles(groups, search);
     if (matches.length === 0) {
-        return { sections: [], more: null, empty: game.i18n.localize(`${I18N_PREFIX}.Tray.NoMatches`) };
+        return { sections: [], empty: game.i18n.localize(`${I18N_PREFIX}.Tray.NoMatches`), page: 0 };
     }
-    const hidden = matches.length - TILES_PER_PAGE;
+    const paged = pageOf(matches, page);
+    const name = game.i18n.localize(`${I18N_PREFIX}.Tray.Matches`);
     return {
-        sections: [{ name: game.i18n.localize(`${I18N_PREFIX}.Tray.Matches`), count: matches.length, tiles: matches.slice(0, TILES_PER_PAGE), pager: null }],
-        more: hidden > 0 ? game.i18n.format(`${I18N_PREFIX}.Tray.More`, { count: hidden }) : null,
+        sections: [sectionOf({ name, showDetail: true, tiles: paged.tiles }, matches.length, paged.pager)],
         empty: null,
+        page: paged.page,
     };
 }
 
@@ -244,24 +324,113 @@ function chosenGroup(groups, groupId) {
 }
 
 /**
- * A tray that shows one group at a time: chips for every group, then the chosen group's page.
- * @param {Array<object>} groups - The tray's visible groups.
- * @param {object} state - The tray state (groupId, page, rankedOnly).
- * @returns {{chips: Array<object>, sections: Array<object>, groupId: string|null, page: number}}
+ * A section as the tray template draws it: its title, count and optional button, the item its
+ * title stands for (if any), its tiles with the number of rows they fill, and its pager.
+ * @param {object} group - The group, with only the tiles to draw.
+ * @param {string|number} count - The title's count.
+ * @param {object|null} [pager]
+ * @returns {object}
  */
-function chosenGroupView(groups, state) {
-    const group = chosenGroup(groups, state.groupId);
-    if (!group) return { chips: [], sections: [], groupId: null, page: 0 };
-    const chips = groups.map((entry) => ({ id: entry.id, name: entry.name, count: entry.tiles.length, active: entry === group }));
-    const paged = pageOf(group.tiles, state.page);
-    const filterKey = state.rankedOnly ? "Tray.RankedOnly" : "Tray.AllSkills";
-    const section = {
+function sectionOf(group, count, pager = null) {
+    return {
         name: group.name,
-        count: game.i18n.localize(`${I18N_PREFIX}.${filterKey}`),
-        tiles: paged.tiles,
-        pager: paged.pager,
+        count,
+        action: group.action ?? null,
+        itemId: group.itemId ?? null,
+        titleTooltip: group.titleTooltip ?? null,
+        showDetail: Boolean(group.showDetail),
+        rows: Math.max(1, Math.ceil(group.tiles.length / TRAY_COLUMNS)),
+        tiles: group.tiles,
+        pager,
     };
-    return { chips, sections: [section], groupId: group.id, page: paged.page };
+}
+
+/**
+ * A tray's tabs, in the order their first groups come, each with the groups it holds. Its count
+ * is its number of groups, unless a group counts its tiles instead (the Favourites count their
+ * spells).
+ * @param {Array<object>} groups - The tray's visible groups.
+ * @returns {Array<{id: string, name: string, count: number, groups: Array<object>}>}
+ */
+function tabsOf(groups) {
+    const tabs = new Map();
+    for (const group of groups) {
+        if (!tabs.has(group.tab)) tabs.set(group.tab, { id: group.tab, name: group.tabName ?? group.tab, count: 0, groups: [] });
+        const tab = tabs.get(group.tab);
+        tab.groups.push(group);
+        tab.count += group.tabCountsTiles ? group.tiles.length : 1;
+    }
+    return [...tabs.values()];
+}
+
+/**
+ * The chosen tab of a tray with tabs (the one asked for if it still has groups, otherwise the
+ * first), and the tab control's buttons. A tray without tabs has one implicit tab holding
+ * every group.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<object>} groups - The tray's visible groups.
+ * @param {string|null} tabId - The tab asked for.
+ * @returns {{tabs: Array<object>, tabId: string|null, groups: Array<object>}}
+ */
+function chosenTab(tray, groups, tabId) {
+    if (!tray.tabs) return { tabs: [], tabId: null, groups };
+    const tabs = tabsOf(groups);
+    const tab = tabs.find((entry) => entry.id === tabId) ?? tabs[0];
+    if (!tab) return { tabs: [], tabId: null, groups: [] };
+    return {
+        tabs: tabs.map((entry) => ({ id: entry.id, name: entry.name, count: entry.count, active: entry === tab })),
+        tabId: tab.id,
+        groups: tab.groups,
+    };
+}
+
+/**
+ * How the user picks a group of the chosen tab: chips with counts or, in a tray that offers a
+ * list picker, one drop-down when there are more groups than fit as chips. A tab of one group
+ * in a tray with tabs needs neither, since the section's title names it.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<object>} groups - The tab's groups.
+ * @param {object} group - The chosen group.
+ * @returns {{chips: Array<object>, picker: object|null}}
+ */
+function groupNavigation(tray, groups, group) {
+    if (tray.tabs && groups.length < 2) return { chips: [], picker: null };
+    const entries = groups.map((entry) => ({ id: entry.id, name: entry.name, count: entry.tiles.length, active: entry === group }));
+    if (!tray.listPicker || groups.length <= CHIP_LIMIT) return { chips: entries, picker: null };
+    return { chips: [], picker: { label: game.i18n.localize(`${I18N_PREFIX}.Tray.ChooseList`), options: entries } };
+}
+
+/**
+ * A group's section: its title and count (the group's own count label, or for Skills whether
+ * Ranked only is on), its button, and one page of its tiles.
+ * @param {object} group - The group, with its visible tiles.
+ * @param {number} page
+ * @param {boolean} rankedOn - Whether the Ranked only filter applies.
+ * @returns {{section: object, page: number}}
+ */
+function pagedSection(group, page, rankedOn) {
+    const paged = pageOf(group.tiles, page);
+    const filterKey = rankedOn ? "Tray.RankedOnly" : "Tray.AllSkills";
+    const count = countText(group, game.i18n.localize(`${I18N_PREFIX}.${filterKey}`));
+    const section = sectionOf({ ...group, tiles: paged.tiles }, count, paged.pager);
+    return { section, page: paged.page };
+}
+
+/**
+ * A tray that shows one group at a time: tabs where the tray has them, chips (or a list picker)
+ * for the chosen tab's groups, then the chosen group's page.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<object>} groups - The tray's visible groups.
+ * @param {object} state - The tray state (tabId, groupId, page, filters).
+ * @returns {object}
+ */
+function chosenGroupView(tray, groups, state) {
+    const tab = chosenTab(tray, groups, state.tabId);
+    const group = chosenGroup(tab.groups, state.groupId);
+    if (!group) return { tabs: tab.tabs, chips: [], picker: null, sections: [], tabId: tab.tabId, groupId: state.groupId ?? null, page: 0 };
+    const rankedOn = trayFilters(tray, state.filters).includes(TRAY_FILTER.ranked.id);
+    const { section, page } = pagedSection(group, state.page, rankedOn);
+    return { tabs: tab.tabs, ...groupNavigation(tray, tab.groups, group), sections: [section], tabId: tab.tabId, groupId: group.id, page };
 }
 
 /**
@@ -270,49 +439,82 @@ function chosenGroupView(groups, state) {
  * @returns {Array<object>}
  */
 function allGroupsView(groups) {
-    return groups.map((group) => ({ name: group.name, count: group.tiles.length, tiles: group.tiles, pager: null }));
+    return groups.map((group) => sectionOf(group, countText(group, group.tiles.length)));
 }
 
 /**
- * The tray's head: its search box and the Ranked only toggle, where the tray has them.
+ * A filter toggle as the tray's head draws it.
+ * @param {string} filterId - A TRAY_FILTER id.
+ * @param {Array<string>} filters - The ids of the filters turned on.
+ * @returns {{id: string, icon: string, on: boolean, label: string, tooltip: string}}
+ */
+function filterToggle(filterId, filters) {
+    const filter = TRAY_FILTER[filterId];
+    const label = filter.systemKey ? sharedTerm(filter.systemKey, filter.nameKey) : game.i18n.localize(filter.nameKey);
+    return {
+        id: filter.id,
+        icon: filter.icon,
+        on: filters.includes(filter.id),
+        label,
+        tooltip: buildTooltip({ title: label, subtitle: game.i18n.localize(filter.hintKey) }),
+    };
+}
+
+/**
+ * The tray's head: its search box and filter toggles, where the tray has them.
  * @param {object} tray - The tray's definition from TRAY.
  * @param {object} state
- * @returns {{search: object|null, rankedFilter: object|null}}
+ * @returns {{search: object|null, filters: Array<object>}}
  */
 function headView(tray, state) {
     const search = tray.searchable
         ? {
             value: state.search,
-            label: game.i18n.localize(`${I18N_PREFIX}.Tray.Search`),
+            label: game.i18n.localize(`${I18N_PREFIX}.${tray.searchKey ?? "Tray.Search"}`),
             placeholder: game.i18n.localize(`${I18N_PREFIX}.Tray.SearchPlaceholder`),
         }
         : null;
-    const label = game.i18n.localize(`${I18N_PREFIX}.Tray.RankedOnly`);
-    const rankedFilter = tray.rankedFilter
-        ? { on: state.rankedOnly, label, tooltip: buildTooltip({ title: label, subtitle: game.i18n.localize(`${I18N_PREFIX}.Tooltip.RankedOnly`) }) }
-        : null;
-    return { search, rankedFilter };
+    const filters = (tray.filters ?? []).map((id) => filterToggle(id, state.filters));
+    return { search, filters };
 }
 
 /**
- * The open tray as it is drawn. Besides the view, the group and page actually shown are
+ * The message shown when a tray has nothing to show: no search matches, or nothing passes the
+ * filters turned on.
+ * @param {object} view - The tray's view, without its message.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<string>} filters - The ids of the filters turned on.
+ * @returns {string|null}
+ */
+function emptyText(view, tray, filters) {
+    if (view.empty || view.sections.length > 0) return view.empty ?? null;
+    if (trayFilters(tray, filters).length === 0) return null;
+    return game.i18n.localize(`${I18N_PREFIX}.Tray.NoneFiltered`);
+}
+
+/**
+ * The open tray as it is drawn. Besides the view, the tab, group and page actually shown are
  * returned, so the HUD can keep them when the asked-for ones no longer fit.
  * @param {object|null} data - From buildTrayData.
  * @param {object} state - The tray state.
  * @param {string|null} state.trayId - The open tray.
+ * @param {string|null} [state.tabId] - The chosen tab, for a tray with tabs.
  * @param {string|null} state.groupId - The chosen group, for a tray that shows one at a time.
  * @param {number} state.page - The page asked for, from 0.
  * @param {string} state.search - The search text.
- * @param {boolean} state.rankedOnly - Whether the Ranked only toggle is on.
+ * @param {Array<string>} [state.filters] - The ids of the filters turned on.
  * @returns {object|null} Null when no tray is open.
  */
 export function buildTrayView(data, state) {
     const tray = trayDefinition(state.trayId);
     if (!tray) return null;
-    const groups = visibleGroups(data, tray, state.rankedOnly);
+    const filters = state.filters ?? [];
+    const groups = visibleGroups(data, tray, filters);
     const searching = Boolean(tray.searchable && searchWords(state.search).length);
-    const base = { id: tray.id, title: game.i18n.localize(tray.nameKey), searching, ...headView(tray, state) };
-    if (searching) return { ...base, chips: [], groupId: state.groupId, page: 0, ...searchView(groups, state.search) };
-    if (tray.chosenGroup) return { ...base, more: null, empty: null, ...chosenGroupView(groups, state) };
-    return { ...base, chips: [], sections: allGroupsView(groups), groupId: null, page: 0, more: null, empty: null };
+    const base = { id: tray.id, title: trayName(tray), searching, tabs: [], chips: [], picker: null, empty: null, ...headView(tray, { ...state, filters }) };
+    let view;
+    if (searching) view = { ...base, tabId: state.tabId ?? null, groupId: state.groupId, ...searchView(groups, state.search, state.page) };
+    else if (tray.chosenGroup) view = { ...base, ...chosenGroupView(tray, groups, { ...state, filters }) };
+    else view = { ...base, sections: allGroupsView(groups), tabId: null, groupId: null, page: 0 };
+    return { ...view, empty: emptyText(view, tray, filters) };
 }

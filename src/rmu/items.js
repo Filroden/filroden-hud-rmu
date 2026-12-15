@@ -42,6 +42,22 @@ export function isItemEquipped(item) {
     return hasEquippedState(item) && !NOT_IN_USE_STATES.has(item.system.equipped);
 }
 
+/** Item type of ammunition, which casts its spells (with the attack) without being equipped. */
+const AMMUNITION_TYPE = "ammo";
+
+/** The equipped state in which an item is held or worn, so its spells can be cast. */
+const HELD_STATE = "equipped";
+
+/**
+ * Whether the system lets the item's spells be used: ammunition always, any other item only
+ * while equipped. This is the system's own rule for listing an item's spells as not held.
+ * @param {Item|null} item
+ * @returns {boolean}
+ */
+export function isItemHeld(item) {
+    return item?.type === AMMUNITION_TYPE || item?.system?.equipped === HELD_STATE;
+}
+
 /**
  * Switches an item between equipped and carried, as the character sheet does.
  * @param {Token|null} token - The token to act for.

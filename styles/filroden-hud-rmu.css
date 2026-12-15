@@ -44,6 +44,26 @@
     mask-image: url("../assets/icons/more_horiz.svg");
 }
 
+.fhud-rmu-icon.auto-awesome {
+    -webkit-mask-image: url("../assets/icons/auto_awesome.svg");
+    mask-image: url("../assets/icons/auto_awesome.svg");
+}
+
+.fhud-rmu-icon.diamond {
+    -webkit-mask-image: url("../assets/icons/diamond.svg");
+    mask-image: url("../assets/icons/diamond.svg");
+}
+
+.fhud-rmu-icon.timer-off {
+    -webkit-mask-image: url("../assets/icons/timer_off.svg");
+    mask-image: url("../assets/icons/timer_off.svg");
+}
+
+.fhud-rmu-icon.snooze {
+    -webkit-mask-image: url("../assets/icons/snooze.svg");
+    mask-image: url("../assets/icons/snooze.svg");
+}
+
 .fhud-rmu-icon.search {
     -webkit-mask-image: url("../assets/icons/search.svg");
     mask-image: url("../assets/icons/search.svg");
@@ -386,7 +406,7 @@
 .fhud-rmu.horizontal .fhud-rmu-rail .fhud-rmu-button {
     flex-direction: column;
     gap: 0.1rem;
-    min-width: 3.3rem;
+    min-width: 2.6rem;
     font-size: var(--fhud-rmu-size-10);
 }
 
@@ -404,7 +424,8 @@
     color: var(--fhud-rmu-text-muted);
 }
 
-.fhud-rmu.horizontal .fhud-rmu-rail .fhud-rmu-count {
+/* A horizontal rail shows icon over count; the name is in the button's tooltip. */
+.fhud-rmu.horizontal .fhud-rmu-rail .fhud-rmu-button-label {
     display: none;
 }
 
@@ -475,10 +496,57 @@
     color: var(--fhud-rmu-text-secondary);
 }
 
+/* A magic item's title carries the item's right-click menu. */
+.fhud-rmu-section-title[data-item-id] {
+    cursor: context-menu;
+}
+
+.fhud-rmu-section-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .fhud-rmu-section-title .fhud-rmu-count {
+    flex: none;
     margin-inline-start: auto;
     letter-spacing: 0;
     text-transform: none;
+}
+
+/* A section's own button (a spell list's Spell Mastery), at the end of its title, styled as a small tile. */
+.fhud-rmu .fhud-rmu-section-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.1rem 0.4rem;
+    font: inherit;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    white-space: nowrap;
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-subtle);
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-section-action:hover {
+    background: var(--fhud-rmu-bg-hover);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-section-action:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
 }
 
 /* Tray head controls: the search box and the small icon buttons (Ranked only, the pager). */
@@ -549,7 +617,88 @@
     background: transparent;
 }
 
-/* Chips: one per Skills category, with its count. */
+/* Tabs: one per Spells list type, as a segmented control, square-cornered and full width, so they read neither as a section title nor as chips. */
+.fhud-rmu-tabs {
+    display: flex;
+    gap: 2px;
+    margin: var(--fhud-rmu-size-6) var(--fhud-rmu-size-6) 0;
+    padding: 2px;
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-small);
+}
+
+.fhud-rmu .fhud-rmu-tab {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-12);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-secondary);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-tab:hover {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-hover);
+}
+
+.fhud-rmu .fhud-rmu-tab:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu .fhud-rmu-tab.active {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-highlight);
+    box-shadow: inset 0 -2px 0 var(--fhud-rmu-accent-main);
+}
+
+/* The list picker: one drop-down in place of chips when a tab has more lists than fit as chips. */
+.fhud-rmu-picker {
+    padding: var(--fhud-rmu-size-6);
+    border-block-end: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-picker-select {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0.2rem 0.35rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-12);
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-picker-select:focus-visible {
+    outline: none;
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-picker-select option {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-base);
+}
+
+/* Chips: one per Skills category or spell list, with its count. */
 .fhud-rmu-chips {
     display: flex;
     flex-wrap: wrap;
@@ -599,10 +748,12 @@
     font-weight: 400;
 }
 
-/* Tiles, in a grid of the tray's columns. */
+/* Tiles, in a grid of the tray's columns, filled down each column and then across (the section sets its row count). */
 .fhud-rmu-grid {
     display: grid;
+    grid-auto-flow: column;
     grid-template-columns: repeat(var(--fhud-rmu-tray-columns), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--fhud-rmu-grid-rows, 1), auto);
     gap: 0.2rem;
 }
 
@@ -665,14 +816,28 @@
     text-overflow: ellipsis;
 }
 
-.fhud-rmu-tray.searching .fhud-rmu-tile-detail {
+.fhud-rmu-tray.searching .fhud-rmu-tile-detail,
+.fhud-rmu-grid.details .fhud-rmu-tile-detail {
     display: block;
 }
 
 .fhud-rmu-tile-value {
+    flex: none;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--fhud-rmu-accent-main);
+}
+
+/* A second value (a spell's OB, a magic item's charges) in the alternative accent. */
+.fhud-rmu-tile-value.second {
+    color: var(--fhud-rmu-accent-alternative-main);
+}
+
+/* A small mark before the value (an instantaneous spell). */
+.fhud-rmu-tile .fhud-rmu-mark {
+    width: 0.9rem;
+    height: 0.9rem;
+    color: var(--fhud-rmu-text-muted);
 }
 
 /* An attack with a weapon that is not equipped: still listed, so it can be equipped from its menu. */
@@ -695,19 +860,10 @@
     color: var(--fhud-rmu-text-muted);
 }
 
-.fhud-rmu-more,
-.fhud-rmu-empty {
-    text-align: center;
-    color: var(--fhud-rmu-text-muted);
-}
-
-.fhud-rmu-more {
-    padding-block-start: 0.4rem;
-    font-size: var(--fhud-rmu-size-10);
-}
-
 .fhud-rmu-empty {
     padding: 1rem;
+    text-align: center;
+    color: var(--fhud-rmu-text-muted);
 }
 
 /* ===================================================================

@@ -1,12 +1,16 @@
 {{!--
-    One tile of a tray: its name, a detail line (shown when the tray has room for it) and its
-    value. Clicking rolls it; a tile made from one of the actor's items (data-item-id) also has
-    a right-click menu. Dimmed when it cannot be used as it is (off) or has no ranks (unranked).
+    One tile of a tray: its name, a detail line (shown when the tray has room for it), any marks
+    (an instantaneous or subconscious spell), its value and an optional second value (a spell's OB, a magic
+    item's charges). Clicking rolls or casts it; a tile made from one of the actor's items
+    (data-item-id) also has a right-click menu. Dimmed when it cannot be used as it is (off) or
+    has no ranks (unranked).
 --}}
-<button type="button" class="fhud-rmu-tile{{#if off}} off{{/if}}{{#if unranked}} unranked{{/if}}" data-action="useTile" data-tile-id="{{id}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}} aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+<button type="button" class="fhud-rmu-tile{{#if off}} off{{/if}}{{#if unranked}} unranked{{/if}}" data-action="useTile" data-tile-id="{{id}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}} aria-label="{{name}} {{value}}{{#if second}} {{second}}{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
     <span class="fhud-rmu-tile-text">
         <span class="fhud-rmu-tile-name">{{name}}</span>
         {{#if detail}}<span class="fhud-rmu-tile-detail">{{detail}}</span>{{/if}}
     </span>
+    {{#each marks}}<span class="fhud-rmu-icon fhud-rmu-mark {{icon}}" role="img" aria-label="{{label}}"></span>{{/each}}
     <span class="fhud-rmu-tile-value">{{value}}</span>
+    {{#if second}}<span class="fhud-rmu-tile-value second" aria-label="{{secondLabel}} {{second}}">{{second}}</span>{{/if}}
 </button>

@@ -173,7 +173,7 @@ function buildEnduranceTiles(actor) {
     for (const [index, check] of ENDURANCE_CHECKS.entries()) {
         const skill = findSkillByName(actor, check.skillName);
         if (!skill) continue;
-        const name = game.i18n.localize(check.nameKey);
+        const name = sharedTerm(check.systemKey, check.nameKey);
         const values = enduranceValues(actor, check, skill);
         tiles.push({
             id: [TILE_KIND.endurance, check.id].join(ID_SEPARATOR),
@@ -193,6 +193,15 @@ function buildEnduranceTiles(actor) {
 }
 
 /**
+ * A Misc section's name: the system's term, or the module's when the system has none.
+ * @param {{nameKey: string, systemKey: string}} section - From MISC_SECTION.
+ * @returns {string}
+ */
+function sectionName(section) {
+    return sharedTerm(section.systemKey, section.nameKey);
+}
+
+/**
  * The Misc tray's sections: resistance rolls, then Endurance checks. Both sections are
  * returned, empty or not.
  * @param {Actor} actor
@@ -200,7 +209,7 @@ function buildEnduranceTiles(actor) {
  */
 export function buildMiscSections(actor) {
     return [
-        { id: MISC_SECTION.resistances.id, name: game.i18n.localize(MISC_SECTION.resistances.nameKey), tiles: buildResistanceTiles(actor) },
-        { id: MISC_SECTION.endurance.id, name: game.i18n.localize(MISC_SECTION.endurance.nameKey), tiles: buildEnduranceTiles(actor) },
+        { id: MISC_SECTION.resistances.id, name: sectionName(MISC_SECTION.resistances), tiles: buildResistanceTiles(actor) },
+        { id: MISC_SECTION.endurance.id, name: sectionName(MISC_SECTION.endurance), tiles: buildEnduranceTiles(actor) },
     ];
 }

@@ -7,15 +7,17 @@
  * since (a weapon unequipped, a rank bought, an injury taken).
  *
  * Each handler calls beforeRoll only once every check has passed, just before the system is
- * asked to roll. The HUD closes its tray there, so a warning (no target, weapon not equipped)
- * leaves the tray open for the user to put things right and click again.
+ * asked to roll. The HUD closes its tray there, so a warning (no target, weapon not equipped,
+ * magic item not held) leaves the tray open for the user to put things right and click again.
  */
 
 import { ENDURANCE_CHECKS, I18N_PREFIX, LOG_PREFIX, TILE_KIND } from "../constants.js";
 import { callTokenAction } from "../rmu/api.js";
 import { attackName, findAttack, isAttackEquipped } from "../rmu/attacks.js";
 import { deriveExtendedData, ensureExtendedData } from "../rmu/derive.js";
+import { getActorItem } from "../rmu/items.js";
 import { findSkill, findSkillByName, isRollable } from "../rmu/skills.js";
+import { findItemSpell, findSpell, itemSpellProblem } from "../rmu/spells.js";
 
 /**
  * Shows a warning built from one of the module's language keys.
@@ -80,6 +82,78 @@ async function rollSkill(token, tile, beforeRoll) {
 }
 
 /**
+ * Rolls a spell list's Spell Mastery: its own spellcasting skill, the same roll as that skill
+ * in the Skills tray.
+ * @param {Token} token
+ * @param {object} tile - The section's button, whose skillId names the skill.
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
+ * @returns {Promise<void>}
+ */
+async function rollListSkill(token, tile, beforeRoll) {
+    await rollSkill(token, { ...tile, id: tile.skillId }, beforeRoll);
+}
+
+/**
+ * Casts a known spell through the system's Spell Casting Roll, which opens the same casting
+ * options as the character sheet and itself refuses a spell the caster cannot afford. The spell
+ * is read again after a fresh derive, since its SCR follows the caster's current state
+ * (injuries, armour, power points).
+ * @param {Token} token
+ * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
+ * @returns {Promise<void>}
+ */
+async function castSpell(token, tile, beforeRoll) {
+    await deriveExtendedData(token, token.actor);
+    const spell = findSpell(token.actor, tile.id);
+    if (!spell) {
+        warn("Notify.SpellNotFound", { name: tile.name });
+        return;
+    }
+    beforeRoll();
+    await callTokenAction(token, "rmuTokenSCRAction", spell);
+}
+
+/**
+ * Casts a spell from a magic item, as the character sheet does: through the system's item spell
+ * call, which finds the item's own copy of the spell and spends the item's charges. It is
+ * refused, with the reason, while the item is not held, the caster cannot cast the spell, or no
+ * charges are left.
+ * @param {Token} token
+ * @param {object} tile
+ * @param {Function} beforeRoll - Called when the roll is about to be made.
+ * @returns {Promise<void>}
+ */
+async function castItemSpell(token, tile, beforeRoll) {
+    await deriveExtendedData(token, token.actor);
+    const found = findItemSpell(token.actor, tile.id);
+    if (!found) {
+        warn("Notify.SpellNotFound", { name: tile.name });
+        return;
+    }
+    const itemId = found.spell._itemId ?? found.list.groupId;
+    const itemName = getActorItem(token.actor, itemId)?.name ?? found.list._itemName ?? "";
+    const problem = itemSpellProblem(found.list, found.spell, itemName);
+    if (problem) {
+        ui.notifications.warn(problem);
+        return;
+    }
+    beforeRoll();
+    await callTokenAction(token, "rmuMacroItemSCRAction", itemId, found.spell.name, { embedId: found.spell._payloadEid ?? null });
+}
+
+/**
+ * Explains a magic item's constant or triggered spell, which is never cast by itself: the
+ * tile carries the explanation. The tray stays open.
+ * @param {Token} _token
+ * @param {object} tile
+ * @returns {Promise<void>}
+ */
+async function explainItemEffect(_token, tile) {
+    if (tile.note) ui.notifications.info(tile.note);
+}
+
+/**
  * Rolls a resistance by the system's own (untranslated) name for it.
  * @param {Token} token
  * @param {object} tile
@@ -119,6 +193,10 @@ const TILE_HANDLERS = Object.freeze({
     [TILE_KIND.skill]: rollSkill,
     [TILE_KIND.resistance]: rollResistance,
     [TILE_KIND.endurance]: rollEndurance,
+    [TILE_KIND.listSkill]: rollListSkill,
+    [TILE_KIND.spell]: castSpell,
+    [TILE_KIND.itemSpell]: castItemSpell,
+    [TILE_KIND.itemEffect]: explainItemEffect,
 });
 
 /**

@@ -1,8 +1,12 @@
 {{!--
-    The open tray: a head (title, and for the Skills tray its search box and Ranked only
-    toggle), chips to choose a group (Skills categories), then sections of tiles with a pager
-    when a section has more than one page. The HUD places it beside the bar, towards the middle
-    of the screen. Hidden while no tray is open.
+    The open tray: a head (title, and for the Skills and Spells trays a search box and filter
+    toggles: Ranked only for Skills, Instantaneous and Subconscious for Spells), tabs to choose a group's tab (Spells list types), chips or a
+    list picker to choose a group (Skills categories, spell lists), then sections of tiles with
+    a pager when a section has more than one page. A section may carry one button in its title
+    (a list's Spell Mastery), and a magic item's title has the item's right-click menu. Tiles
+    fill each section down, then across: the grid's row count is worked out per section, so it
+    is set inline. The HUD places the tray beside the bar, towards the middle of the
+    screen. Hidden while no tray is open.
 --}}
 <div class="fhud-rmu-tray {{themeClasses}}{{#if tray.searching}} searching{{/if}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{else}} hidden{{/if}}>
     {{#if tray}}
@@ -14,12 +18,28 @@
                     <input type="search" class="fhud-rmu-search-input" value="{{tray.search.value}}" placeholder="{{tray.search.placeholder}}" aria-label="{{tray.search.label}}" autocomplete="off" spellcheck="false">
                 </label>
             {{/if}}
-            {{#if tray.rankedFilter}}
-                <button type="button" class="fhud-rmu-button fhud-rmu-small{{#if tray.rankedFilter.on}} on{{/if}}" data-action="toggleRankedOnly" aria-pressed="{{#if tray.rankedFilter.on}}true{{else}}false{{/if}}" aria-label="{{tray.rankedFilter.label}}" data-tooltip="{{tray.rankedFilter.tooltip}}" data-tooltip-class="{{tooltipClass}}">
-                    <span class="fhud-rmu-icon military-tech" aria-hidden="true"></span>
+            {{#each tray.filters}}
+                <button type="button" class="fhud-rmu-button fhud-rmu-small{{#if on}} on{{/if}}" data-action="toggleFilter" data-filter="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" aria-label="{{label}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                    <span class="fhud-rmu-icon {{icon}}" aria-hidden="true"></span>
                 </button>
-            {{/if}}
+            {{/each}}
         </div>
+        {{#if tray.tabs.length}}
+            <div class="fhud-rmu-tabs" role="tablist">
+                {{#each tray.tabs}}
+                    <button type="button" class="fhud-rmu-tab{{#if active}} active{{/if}}" role="tab" aria-selected="{{#if active}}true{{else}}false{{/if}}" data-action="chooseTab" data-tab="{{id}}">{{name}}<span class="fhud-rmu-count">{{count}}</span></button>
+                {{/each}}
+            </div>
+        {{/if}}
+        {{#if tray.picker}}
+            <div class="fhud-rmu-picker">
+                <select class="fhud-rmu-picker-select" aria-label="{{tray.picker.label}}">
+                    {{#each tray.picker.options}}
+                        <option value="{{id}}"{{#if active}} selected{{/if}}>{{name}} ({{count}})</option>
+                    {{/each}}
+                </select>
+            </div>
+        {{/if}}
         {{#if tray.chips.length}}
             <div class="fhud-rmu-chips" role="tablist">
                 {{#each tray.chips}}
@@ -29,8 +49,13 @@
         {{/if}}
         <div class="fhud-rmu-tray-body">
             {{#each tray.sections}}
-                <div class="fhud-rmu-section-title">{{name}}<span class="fhud-rmu-count">{{count}}</span></div>
-                <div class="fhud-rmu-grid">
+                <div class="fhud-rmu-section-title"{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
+                    <span class="fhud-rmu-section-name">{{name}}</span><span class="fhud-rmu-count">{{count}}</span>
+                    {{#with action}}
+                        <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>
+                    {{/with}}
+                </div>
+                <div class="fhud-rmu-grid{{#if showDetail}} details{{/if}}" style="--fhud-rmu-grid-rows: {{rows}}">
                     {{#each tiles}}
                         {{> "modules/filroden-hud-rmu/templates/parts/tile.hbs"}}
                     {{/each}}
@@ -47,7 +72,6 @@
                     </div>
                 {{/if}}
             {{/each}}
-            {{#if tray.more}}<div class="fhud-rmu-more">{{tray.more}}</div>{{/if}}
             {{#if tray.empty}}<div class="fhud-rmu-empty">{{tray.empty}}</div>{{/if}}
         </div>
     {{/if}}

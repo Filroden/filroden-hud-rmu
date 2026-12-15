@@ -36,6 +36,10 @@ export const TILE_KIND = Object.freeze({
     skill: "skill",
     resistance: "resistance",
     endurance: "endurance",
+    spell: "spell",
+    itemSpell: "itemSpell",
+    itemEffect: "itemEffect",
+    listSkill: "listSkill",
 });
 
 /** Separator between the parts of a tile's id. */
@@ -47,19 +51,37 @@ export const ID_SEPARATOR = ">";
  *
  * A tray whose groups are chosen (chosenGroup) shows one group at a time, picked with chips and
  * paged, because it is too long to show whole without a scroll bar; the others show every
- * group at once. A searchable tray has a search box, and a tray with rankedFilter offers the
- * Ranked only toggle, which hides tiles marked unranked.
+ * group at once. A tray with tabs sorts its groups into tabs (each group names its tab), and
+ * shows only the chosen tab's groups as chips; with listPicker, a tab with more groups than
+ * CHIP_LIMIT shows one drop-down instead. A searchable tray has a search box (searchKey
+ * names its label, if not the default), and filters names the TRAY_FILTER toggles its head
+ * offers. Where systemKey is given, the name is the system's own term, with nameKey as the
+ * module's fallback.
  */
 export const TRAY = Object.freeze({
     attacks: { id: "attacks", nameKey: `${I18N_PREFIX}.Tray.Attacks`, icon: "swords" },
     skills: {
         id: "skills",
         nameKey: `${I18N_PREFIX}.Tray.Skills`,
+        systemKey: "RMU.Terms.Skills",
         icon: "psychology",
         chosenGroup: true,
         searchable: true,
-        rankedFilter: true,
+        filters: ["ranked"],
     },
+    spells: {
+        id: "spells",
+        nameKey: `${I18N_PREFIX}.Tray.Spells`,
+        systemKey: "RMU.Terms.Spells",
+        icon: "auto-awesome",
+        chosenGroup: true,
+        tabs: true,
+        listPicker: true,
+        searchable: true,
+        searchKey: "Tray.SearchSpells",
+        filters: ["instantaneous", "subconscious"],
+    },
+    items: { id: "items", nameKey: `${I18N_PREFIX}.Tray.Items`, icon: "diamond" },
     misc: { id: "misc", nameKey: `${I18N_PREFIX}.Tray.Misc`, icon: "more-horiz" },
 });
 
@@ -75,10 +97,10 @@ export const ATTACK_SECTION = Object.freeze({
     shield: { id: "shield", nameKey: `${I18N_PREFIX}.Section.Shield` },
 });
 
-/** The sections of the Misc tray. */
+/** The sections of the Misc tray, named with the system's terms (nameKey is the fallback). */
 export const MISC_SECTION = Object.freeze({
-    resistances: { id: "resistances", nameKey: `${I18N_PREFIX}.Section.Resistances` },
-    endurance: { id: "endurance", nameKey: `${I18N_PREFIX}.Section.Endurance` },
+    resistances: { id: "resistances", nameKey: `${I18N_PREFIX}.Section.Resistances`, systemKey: "RMU.Terms.Resistances" },
+    endurance: { id: "endurance", nameKey: `${I18N_PREFIX}.Section.Endurance`, systemKey: "RMU.Endurance.Label" },
 });
 
 /**
@@ -86,11 +108,13 @@ export const MISC_SECTION = Object.freeze({
  * manoeuvre option, which turns it into a Physical (Endurance) or Mental (Concentration)
  * check. The skill names are the system's untranslated identifiers; injuryKey names the entry
  * of the actor's injury block that holds the check's bonus including the racial modifier.
+ * Each check is named with the system's term for it (systemKey), with nameKey as the fallback.
  */
 export const ENDURANCE_CHECKS = Object.freeze([
     {
         id: "physical",
         nameKey: `${I18N_PREFIX}.Endurance.Physical`,
+        systemKey: "RMU.SkillCategory.Endurance",
         skillName: "Body Development",
         specialManeuver: "Endurance",
         injuryKey: "_endurance",
@@ -98,11 +122,27 @@ export const ENDURANCE_CHECKS = Object.freeze([
     {
         id: "mental",
         nameKey: `${I18N_PREFIX}.Endurance.Mental`,
+        systemKey: "RMU.SkillCategory.Concentration",
         skillName: "Mental Focus",
         specialManeuver: "Concentration",
         injuryKey: "_concentration",
     },
 ]);
+
+/**
+ * The order of the Spells tray's list type tabs, by the system's untranslated list types. A
+ * list type not named here comes after these, in alphabetical order.
+ */
+export const SPELL_LIST_TYPE_ORDER = Object.freeze(["Base", "Open", "Closed", "Arcane", "Evil", "Innate", "Restricted"]);
+
+/** The id of the Spells tray's Favourites tab and of its one group. */
+export const FAVORITES_ID = "favorites";
+
+/**
+ * The most groups a tab shows as chips (about three rows). A tab with more shows one list
+ * picker instead, so a caster with a hundred lists of one type still gets a single line.
+ */
+export const CHIP_LIMIT = 18;
 
 /** Rows of tiles on one page of a paged tray section, whatever the number of columns. */
 export const ROWS_PER_PAGE = 6;
@@ -143,6 +183,42 @@ export const SETTING = Object.freeze({
     alignment: "alignment",
     resetPosition: "resetPosition",
     rankedOnly: "rankedOnly",
+    instantaneousOnly: "instantaneousOnly",
+    subconsciousOnly: "subconsciousOnly",
+});
+
+/**
+ * The filter toggles a tray's head can offer (TRAY's filters). A filter that is on keeps only
+ * the tiles it matches, in its tray's sections, tab and chip counts, search results and rail
+ * count; with several on, a tile must match them all. Each is saved as the user's own setting,
+ * so it stays on across reloads until turned off. The icon names a class in the module
+ * stylesheet; systemKey, where given, names the system's term for the filter, with nameKey as
+ * the fallback; hintKey explains it in the toggle's tooltip.
+ */
+export const TRAY_FILTER = Object.freeze({
+    ranked: {
+        id: "ranked",
+        setting: SETTING.rankedOnly,
+        icon: "military-tech",
+        nameKey: `${I18N_PREFIX}.Tray.RankedOnly`,
+        hintKey: `${I18N_PREFIX}.Tooltip.RankedOnly`,
+    },
+    instantaneous: {
+        id: "instantaneous",
+        setting: SETTING.instantaneousOnly,
+        icon: "timer-off",
+        nameKey: `${I18N_PREFIX}.Term.Instantaneous`,
+        systemKey: "RMU.Filter.Instantaneous",
+        hintKey: `${I18N_PREFIX}.Tooltip.InstantaneousOnly`,
+    },
+    subconscious: {
+        id: "subconscious",
+        setting: SETTING.subconsciousOnly,
+        icon: "snooze",
+        nameKey: `${I18N_PREFIX}.Term.Subconscious`,
+        systemKey: "RMU.Filter.Subconscious",
+        hintKey: `${I18N_PREFIX}.Tooltip.SubconsciousOnly`,
+    },
 });
 
 /** Keys of this module's keybindings. */
