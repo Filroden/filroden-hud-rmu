@@ -1,19 +1,29 @@
 {{!--
-    The HUD's bar: the grip, the portrait, the Actions rail and the turn button, as one row (horizontal) or one
-    column (vertical). The theme classes are set here, on the part's own element, so the HUD's
-    colours follow Foundry's interface theme whatever classes Foundry gives the application.
+    The HUD's bar: the grip, the portrait, the Actions rail, the turn button and the controls
+    (Layout and Collapse), as one row (horizontal) or one column (vertical). Which parts show
+    follows the user's components and whether the HUD is collapsed (parts); the grip and the
+    controls always show. The theme classes are set here, on the part's own element, so the
+    HUD's colours follow the user's Theme and Colour choices (Foundry's interface theme by
+    default) whatever classes Foundry gives the application.
 --}}
 <div class="fhud-rmu-bar {{themeClasses}}">
     <div class="fhud-rmu-grip" aria-label="{{gripLabel}}" data-tooltip="{{gripTooltip}}" data-tooltip-class="{{tooltipClass}}">
         <span class="fhud-rmu-icon drag-indicator" aria-hidden="true"></span>
     </div>
-    {{#if portrait}}
-        {{> "modules/filroden-hud-rmu/templates/parts/portrait.hbs"}}
+    {{#if parts.portrait}}
+        {{#if portrait}}
+            {{> "modules/filroden-hud-rmu/templates/parts/portrait.hbs"}}
+        {{/if}}
     {{/if}}
-    {{#if rail.length}}
-        {{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}
+    {{#if parts.actions}}
+        {{#if rail.length}}
+            {{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}
+        {{/if}}
     {{/if}}
-    {{#if turn}}
-        {{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}
+    {{#if parts.turn}}
+        {{#if turn}}
+            {{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}
+        {{/if}}
     {{/if}}
+    {{> "modules/filroden-hud-rmu/templates/parts/controls.hbs"}}
 </div>

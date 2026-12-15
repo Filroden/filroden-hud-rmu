@@ -23,12 +23,11 @@ let hud = null;
 Hooks.once("init", () => {
     registerSettings({
         onEnabledChange: () => hud?.scheduleRefresh(),
-        onLayoutChange: () => hud?.applyLayout(),
         onResetPosition: () => hud?.resetPosition(),
         onDisplayChange: () => hud?.scheduleBarRefresh(),
     });
     registerKeybindings({ onCloseTray: () => hud?.closeTray() ?? false });
-    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile, TEMPLATE.turn]);
+    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile, TEMPLATE.turn, TEMPLATE.controls, TEMPLATE.range]);
 });
 
 Hooks.once("ready", () => {

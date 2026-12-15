@@ -53,6 +53,17 @@ function verticalFraction(orientation, y, screenHeight) {
 }
 
 /**
+ * A size at a scale. The HUD and its tray are drawn scaled (a CSS transform), which does not
+ * change their layout size, so placement works from their unscaled size times the scale.
+ * @param {{width: number, height: number}} size
+ * @param {number} scale
+ * @returns {{width: number, height: number}}
+ */
+export function scaledSize(size, scale) {
+    return { width: size.width * scale, height: size.height * scale };
+}
+
+/**
  * Moves a box back inside the viewport, leaving a margin.
  * @param {{left: number, top: number}} box
  * @param {{width: number, height: number}} size

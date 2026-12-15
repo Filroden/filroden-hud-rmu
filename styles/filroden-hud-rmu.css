@@ -89,6 +89,26 @@
     mask-image: url("../assets/icons/hourglass_empty.svg");
 }
 
+.fhud-rmu-icon.tune {
+    -webkit-mask-image: url("../assets/icons/tune.svg");
+    mask-image: url("../assets/icons/tune.svg");
+}
+
+.fhud-rmu-icon.unfold-less {
+    -webkit-mask-image: url("../assets/icons/unfold_less.svg");
+    mask-image: url("../assets/icons/unfold_less.svg");
+}
+
+.fhud-rmu-icon.unfold-more {
+    -webkit-mask-image: url("../assets/icons/unfold_more.svg");
+    mask-image: url("../assets/icons/unfold_more.svg");
+}
+
+.fhud-rmu-icon.keep {
+    -webkit-mask-image: url("../assets/icons/keep.svg");
+    mask-image: url("../assets/icons/keep.svg");
+}
+
 .fhud-rmu-icon.chevron-left {
     -webkit-mask-image: url("../assets/icons/chevron_left.svg");
     mask-image: url("../assets/icons/chevron_left.svg");
@@ -111,11 +131,21 @@
    HUD places it with left and top (see placement.js). The bar inside
    carries the look. The id selector keeps Foundry's application
    styles (background, border, sizes) off the frame.
+
+   The bar and the tray are drawn at the user's scale from their top
+   left corner (--fhud-rmu-scale, set by the HUD), which leaves their
+   layout size unchanged: placement multiplies their size by the
+   scale. The frame keeps the bar's unscaled size, so it lets the
+   pointer through, and only the bar, the tray and the Layout panel
+   take clicks; otherwise a HUD drawn smaller than its frame would
+   block the canvas around it.
 =================================================================== */
 
 #filroden-hud-rmu.fhud-rmu {
     position: fixed;
     inset: auto;
+    display: block;
+    overflow: visible;
     width: max-content;
     min-width: 0;
     max-width: none;
@@ -127,9 +157,21 @@
     background: none;
     border: none;
     box-shadow: none;
-    pointer-events: auto;
+    pointer-events: none;
     /* Above the canvas, below Foundry's windows, so sheets and dialogues open over the HUD. */
     z-index: 20;
+}
+
+.fhud-rmu-bar,
+.fhud-rmu-tray,
+.fhud-rmu-layout {
+    pointer-events: auto;
+}
+
+.fhud-rmu-bar,
+.fhud-rmu-tray {
+    transform-origin: 0 0;
+    scale: var(--fhud-rmu-scale, 1);
 }
 
 .fhud-rmu-bar {
@@ -239,6 +281,7 @@
 
 .fhud-rmu .fhud-rmu-avatar {
     position: relative;
+    display: block;
     flex: none;
     width: 2.9rem;
     height: 2.9rem;
@@ -305,6 +348,49 @@
 
 .fhud-rmu.horizontal .fhud-rmu-name {
     max-width: 10rem;
+}
+
+/* Without the portrait image, the name opens the sheet and carries the level badge beside it. */
+.fhud-rmu .fhud-rmu-name-button {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: 700;
+    line-height: inherit;
+    text-align: start;
+    color: var(--fhud-rmu-text-primary);
+    background: none;
+    border: none;
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-name-button:hover {
+    color: var(--fhud-rmu-accent-hover);
+}
+
+.fhud-rmu .fhud-rmu-name-button:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu-name-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fhud-rmu-name-button .fhud-rmu-badge {
+    flex: none;
+    min-width: 1.2rem;
 }
 
 /* --- HP AND PP BARS --- */
@@ -473,6 +559,15 @@
 /* ===================================================================
    --- ACTIONS RAIL ---
 =================================================================== */
+
+/*
+ * Foundry outlines every active button and draws a transparent outline on fields; the HUD shows
+ * pressed states with its own colours and keyboard focus with a ring (box-shadow), so neither
+ * outline is wanted.
+ */
+.fhud-rmu :is(button, select, input) {
+    outline: none;
+}
 
 .fhud-rmu .fhud-rmu-button {
     display: flex;
@@ -689,6 +784,47 @@
 }
 
 /* ===================================================================
+   --- CONTROLS ---
+   Layout and Collapse, always at the end of the bar: stacked in a
+   horizontal HUD, side by side in a vertical one.
+=================================================================== */
+
+.fhud-rmu .fhud-rmu-controls {
+    gap: 0.15rem;
+    padding: var(--fhud-rmu-size-2);
+}
+
+.fhud-rmu.horizontal .fhud-rmu-controls {
+    flex-direction: column;
+    justify-content: center;
+}
+
+.fhud-rmu.vertical .fhud-rmu-controls {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+/* Collapsed, a vertical HUD keeps its width: the Collapse button sits at the aligned end of the row. */
+.fhud-rmu.vertical.collapsed .fhud-rmu-controls {
+    justify-content: flex-end;
+}
+
+.fhud-rmu.vertical.collapsed.align-left .fhud-rmu-controls {
+    justify-content: flex-start;
+}
+
+.fhud-rmu .fhud-rmu-control {
+    min-width: 1.7rem;
+    min-height: 1.7rem;
+    padding: 0.15rem;
+}
+
+.fhud-rmu .fhud-rmu-control .fhud-rmu-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+/* ===================================================================
    --- TRAYS ---
    Placed by the HUD beside the bar (see placement.js).
 =================================================================== */
@@ -712,6 +848,21 @@
 
 .fhud-rmu-tray[hidden] {
     display: none;
+}
+
+/* The user's tray columns. One column is wider than half of two, so each tile's detail line fits. */
+.fhud-rmu-tray.cols-1 {
+    --fhud-rmu-tray-columns: 1;
+    width: 17rem;
+}
+
+.fhud-rmu-tray.cols-3 {
+    --fhud-rmu-tray-columns: 3;
+}
+
+/* The pin keeps the tray open after a roll; it sits at the end of the head (a search box, where there is one, already fills the space before it). */
+.fhud-rmu .fhud-rmu-button.fhud-rmu-pin {
+    margin-inline-start: auto;
 }
 
 .fhud-rmu-tray-head {
@@ -773,6 +924,7 @@
     gap: 0.3rem;
     width: auto;
     height: auto;
+    min-height: 0;
     margin: 0;
     padding: 0.1rem 0.4rem;
     font: inherit;
@@ -887,6 +1039,7 @@
     min-width: 0;
     width: auto;
     height: auto;
+    min-height: 0;
     margin: 0;
     padding: 0.25rem 0.5rem;
     font: inherit;
@@ -963,6 +1116,7 @@
     gap: 0.25rem;
     width: auto;
     height: auto;
+    min-height: 0;
     margin: 0;
     padding: 0.15rem 0.45rem;
     font: inherit;
@@ -1067,8 +1221,16 @@
 }
 
 .fhud-rmu-tray.searching .fhud-rmu-tile-detail,
+.fhud-rmu-tray.cols-1 .fhud-rmu-tile-detail,
 .fhud-rmu-grid.details .fhud-rmu-tile-detail {
     display: block;
+}
+
+/* With one column there is room to show a long name whole, over more than one line. */
+.fhud-rmu-tray.cols-1 .fhud-rmu-tile-name {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .fhud-rmu-tile-value {
@@ -1117,6 +1279,255 @@
 }
 
 /* ===================================================================
+   --- LAYOUT PANEL ---
+   Opens where a tray opens, with the tray's look, but always at its
+   normal size (not scaled with the HUD).
+=================================================================== */
+
+.fhud-rmu-layout {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    width: 17rem;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    background: color-mix(in srgb, var(--fhud-rmu-bg-base) 94%, transparent);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-large);
+    box-shadow: var(--fhud-rmu-shadow-popout);
+    user-select: none;
+}
+
+.fhud-rmu-layout[hidden] {
+    display: none;
+}
+
+.fhud-rmu-layout-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: var(--fhud-rmu-size-6);
+}
+
+/* Segmented controls: one chosen value in a row of quiet buttons. */
+.fhud-rmu-segmented {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-small);
+}
+
+.fhud-rmu .fhud-rmu-segment,
+.fhud-rmu .fhud-rmu-toggle,
+.fhud-rmu .fhud-rmu-layout-reset {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.25rem 0.4rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-12);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-secondary);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: var(--fhud-rmu-radius-small);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+/* Segments share the row by their labels' lengths, so a longer label (Follow Foundry) keeps its padding. */
+.fhud-rmu .fhud-rmu-segment {
+    flex: 1 1 auto;
+}
+
+.fhud-rmu .fhud-rmu-segment:hover,
+.fhud-rmu .fhud-rmu-toggle:hover,
+.fhud-rmu .fhud-rmu-layout-reset:hover {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-hover);
+}
+
+.fhud-rmu .fhud-rmu-segment:focus-visible,
+.fhud-rmu .fhud-rmu-toggle:focus-visible,
+.fhud-rmu .fhud-rmu-layout-reset:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+/* A chosen segment takes the accent fill, which keeps its text readable in every theme. */
+.fhud-rmu .fhud-rmu-segment.active {
+    color: var(--fhud-rmu-text-on-accent);
+    background: var(--fhud-rmu-fill-accent);
+}
+
+.fhud-rmu .fhud-rmu-segment.active:hover {
+    background: var(--fhud-rmu-fill-accent-hover);
+}
+
+/* Component toggles: two columns of buttons, lit while the part is shown. */
+.fhud-rmu-toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.2rem;
+}
+
+.fhud-rmu .fhud-rmu-toggle {
+    justify-content: flex-start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-toggle.on {
+    color: var(--fhud-rmu-text-on-accent);
+    background: var(--fhud-rmu-fill-accent);
+    border-color: var(--fhud-rmu-fill-accent-edge);
+}
+
+.fhud-rmu .fhud-rmu-toggle.on:hover {
+    background: var(--fhud-rmu-fill-accent-hover);
+}
+
+.fhud-rmu .fhud-rmu-layout-select {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0.2rem 0.35rem;
+    font: inherit;
+    font-size: var(--fhud-rmu-size-12);
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-layout-select:focus-visible {
+    outline: none;
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-layout-select option {
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-base);
+}
+
+.fhud-rmu .fhud-rmu-layout-reset {
+    width: 100%;
+    background: var(--fhud-rmu-bg-base);
+    border: 1px solid var(--fhud-rmu-border-main);
+}
+
+/* The scale slider: its name and value on one line above the slider. */
+.fhud-rmu-range-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.1rem 0.1rem 0.35rem;
+}
+
+.fhud-rmu-range-label {
+    font-size: var(--fhud-rmu-size-10);
+    font-weight: 700;
+    letter-spacing: var(--fhud-rmu-letter-spacing-wide);
+    text-transform: uppercase;
+    color: var(--fhud-rmu-text-secondary);
+}
+
+.fhud-rmu-range-value {
+    font-size: var(--fhud-rmu-size-12);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--fhud-rmu-accent-main);
+}
+
+/*
+ * The slider is drawn by the module rather than left to the browser: Foundry styles every range
+ * input with its own track and thumb (appearance: none), which would otherwise show Foundry's
+ * colours in the HUD's panel. The track fills up to the thumb from --fhud-rmu-range-progress,
+ * which the template sets and the HUD keeps in step while the slider is dragged.
+ */
+.fhud-rmu .fhud-rmu-range-input {
+    --fhud-rmu-range-thumb: 0.9rem;
+    --fhud-rmu-range-height: 0.3rem;
+    display: block;
+    width: 100%;
+    height: var(--fhud-rmu-range-thumb);
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.fhud-rmu .fhud-rmu-range-input::-webkit-slider-runnable-track {
+    height: var(--fhud-rmu-range-height);
+    background: linear-gradient(to right, var(--fhud-rmu-range-fill) var(--fhud-rmu-range-progress, 0%), var(--fhud-rmu-range-track) var(--fhud-rmu-range-progress, 0%));
+    border: none;
+    border-radius: var(--fhud-rmu-range-height);
+}
+
+.fhud-rmu:dir(rtl) .fhud-rmu-range-input::-webkit-slider-runnable-track {
+    background: linear-gradient(to left, var(--fhud-rmu-range-fill) var(--fhud-rmu-range-progress, 0%), var(--fhud-rmu-range-track) var(--fhud-rmu-range-progress, 0%));
+}
+
+.fhud-rmu .fhud-rmu-range-input::-webkit-slider-thumb {
+    width: var(--fhud-rmu-range-thumb);
+    height: var(--fhud-rmu-range-thumb);
+    margin-top: calc((var(--fhud-rmu-range-height) - var(--fhud-rmu-range-thumb)) / 2);
+    appearance: none;
+    background: var(--fhud-rmu-range-fill);
+    border: 2px solid var(--fhud-rmu-bg-base);
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+.fhud-rmu .fhud-rmu-range-input::-moz-range-track {
+    height: var(--fhud-rmu-range-height);
+    background: var(--fhud-rmu-range-track);
+    border: none;
+    border-radius: var(--fhud-rmu-range-height);
+}
+
+.fhud-rmu .fhud-rmu-range-input::-moz-range-progress {
+    height: var(--fhud-rmu-range-height);
+    background: var(--fhud-rmu-range-fill);
+    border-radius: var(--fhud-rmu-range-height);
+}
+
+.fhud-rmu .fhud-rmu-range-input::-moz-range-thumb {
+    width: var(--fhud-rmu-range-thumb);
+    height: var(--fhud-rmu-range-thumb);
+    background: var(--fhud-rmu-range-fill);
+    border: 2px solid var(--fhud-rmu-bg-base);
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+.fhud-rmu .fhud-rmu-range-input:focus-visible {
+    outline: none;
+    box-shadow: var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu-layout .fhud-rmu-section-title {
+    padding-block-end: 0.3rem;
+}
+
+/* ===================================================================
    --- RIGHT-CLICK MENU ---
    Foundry's context menu, given the module's class and the HUD's
    theme classes for the HUD's own menus only (see context-menu.js).
@@ -1149,6 +1560,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.4rem;
+    line-height: var(--fhud-rmu-line-height-heading);
     color: var(--fhud-rmu-text-primary);
     background: none;
     border: none;
@@ -1167,6 +1579,7 @@
 
 #context-menu.fhud-rmu-menu li i {
     width: 1rem;
+    margin: 0;
     text-align: center;
     color: var(--fhud-rmu-text-muted);
 }
@@ -1182,15 +1595,26 @@
 =================================================================== */
 
 /* Foundry's tooltip element only frames the content; the content's body carries the HUD's theme classes and its look. */
+/*
+ * The tooltip follows the HUD's scale through zoom on its body rather than the scale property the
+ * bar uses: zoom changes the size the tooltip takes up, so Foundry measures the scaled size and
+ * places the tooltip beside its button without overlapping it. The width limit sits on the body
+ * so it scales too.
+ */
 #tooltip.fhud-rmu-tooltip {
-    max-width: 17rem;
+    max-width: none;
     padding: 0;
     background: none;
     border: none;
+    border-radius: 0;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 #tooltip.fhud-rmu-tooltip .fhud-rmu-tooltip-body {
+    zoom: var(--fhud-rmu-tooltip-scale, 1);
+    max-width: 17rem;
     padding: 0.4rem 0.55rem;
     font-family: var(--fhud-rmu-font-family);
     font-size: var(--fhud-rmu-size-12);
@@ -1206,6 +1630,8 @@
 #tooltip.fhud-rmu-tooltip .fhud-rmu-tooltip-title {
     margin: 0;
     padding: 0;
+    font-family: var(--fhud-rmu-font-family);
+    line-height: var(--fhud-rmu-line-height-heading);
     font-size: var(--fhud-rmu-size-12);
     font-weight: 700;
     color: var(--fhud-rmu-text-primary);
@@ -1239,12 +1665,18 @@
     margin: 0.25rem 0 0;
 }
 
+/* Foundry gives every definition list's terms a dark text shadow and its own text colours. */
 #tooltip.fhud-rmu-tooltip .fhud-rmu-tooltip-rows dt {
+    display: block;
+    margin: 0;
     color: var(--fhud-rmu-text-muted);
+    text-shadow: none;
 }
 
 #tooltip.fhud-rmu-tooltip .fhud-rmu-tooltip-rows dd {
     margin: 0;
+    color: var(--fhud-rmu-text-primary);
+    text-shadow: none;
     text-align: end;
     font-variant-numeric: tabular-nums;
 }

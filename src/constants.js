@@ -26,6 +26,9 @@ export const TEMPLATE = Object.freeze({
     rail: `${TEMPLATE_ROOT}/parts/rail.hbs`,
     tile: `${TEMPLATE_ROOT}/parts/tile.hbs`,
     turn: `${TEMPLATE_ROOT}/parts/turn.hbs`,
+    controls: `${TEMPLATE_ROOT}/parts/controls.hbs`,
+    layout: `${TEMPLATE_ROOT}/parts/layout-panel.hbs`,
+    range: `${TEMPLATE_ROOT}/parts/range.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -148,8 +151,30 @@ export const CHIP_LIMIT = 18;
 /** Rows of tiles on one page of a paged tray section, whatever the number of columns. */
 export const ROWS_PER_PAGE = 6;
 
-/** Columns of tiles in a tray. */
-export const TRAY_COLUMNS = 2;
+/** The tray column counts the user can choose in the Layout panel, and the one used until they do. */
+export const TRAY_COLUMN_CHOICES = Object.freeze([1, 2, 3]);
+export const DEFAULT_TRAY_COLUMNS = 2;
+
+/**
+ * The HUD's scale (the Layout panel's slider), as a fraction of its normal size: the range, the
+ * step the slider moves in, and the value used until the user changes it.
+ */
+export const SCALE = Object.freeze({ min: 0.7, max: 1.5, step: 0.05, default: 1 });
+
+/**
+ * The parts of the bar the user can turn on and off in the Layout panel, in the panel's order.
+ * The grip and the Layout and Collapse buttons are always shown, so the HUD can always be moved
+ * and its layout changed back. Quick actions and Utilities are kept with the layout but are not
+ * offered in the panel until they exist (offered: false).
+ */
+export const COMPONENT = Object.freeze({
+    portraitImage: { id: "portraitImage", offered: true },
+    portraitInfo: { id: "portraitInfo", offered: true },
+    actions: { id: "actions", offered: true },
+    quick: { id: "quick", offered: false },
+    turn: { id: "turn", offered: true },
+    utilities: { id: "utilities", offered: false },
+});
 
 /** The HUD's orientations. */
 export const ORIENTATION = Object.freeze({
@@ -170,8 +195,24 @@ export const THEME_CLASS = Object.freeze({
     light: "theme-light",
 });
 
-/** The colour hue of the HUD's accents, as the theme stylesheet's class name. */
-export const HUE_CLASS = "fhud-rmu-hue-gold";
+/**
+ * The HUD's colour scheme (the Layout panel's Theme choice): Foundry's interface theme, or dark
+ * or light whatever Foundry uses. Dark and light name their THEME_CLASS.
+ */
+export const THEME_CHOICE = Object.freeze({
+    foundry: "foundry",
+    dark: "dark",
+    light: "light",
+});
+
+/**
+ * The colour of the HUD's accents (the Layout panel's Colour choice), each with the theme
+ * stylesheet's hue class. Blue uses the stylesheet's teal palette.
+ */
+export const HUE = Object.freeze({
+    gold: { id: "gold", cssClass: "fhud-rmu-hue-gold" },
+    blue: { id: "blue", cssClass: "fhud-rmu-hue-teal" },
+});
 
 /** CSS class added to every tooltip the HUD shows, so the module's styles reach only those. */
 export const TOOLTIP_CLASS = "fhud-rmu-tooltip";
@@ -180,8 +221,6 @@ export const TOOLTIP_CLASS = "fhud-rmu-tooltip";
 export const SETTING = Object.freeze({
     enabled: "enabled",
     layout: "layout",
-    orientation: "orientation",
-    alignment: "alignment",
     resetPosition: "resetPosition",
     rankedOnly: "rankedOnly",
     instantaneousOnly: "instantaneousOnly",

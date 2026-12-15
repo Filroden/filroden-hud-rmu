@@ -1,53 +1,71 @@
 {{!--
-    The portrait: the token's image (a click opens the sheet) with the level badge, the name, the
-    HP bar, the PP bar (only for an actor with power points), the key numbers, and the row of
-    condition icons under them (a click opens the sheet's Conditions tab). A bar's width is
-    computed from the actor's values, so it is set inline.
+    The portrait, in two parts the user can turn on and off: the image (the token's image, a
+    click opens the sheet, with the level badge) and the information (the name, the HP bar, the
+    PP bar for an actor with power points, then the key numbers and the row of condition icons
+    under them; a condition icon's click opens the sheet's Conditions tab). Without the image,
+    the level sits beside the name and the name opens the sheet. A collapsed HUD drops the key
+    numbers and conditions (parts.portraitStats). A bar's width is computed from the actor's
+    values, so it is set inline.
 --}}
-<div class="fhud-rmu-module fhud-rmu-portrait">
-    <button type="button" class="fhud-rmu-avatar" data-action="openSheet" aria-label="{{portrait.name}}" data-tooltip="{{portrait.imageTooltip}}" data-tooltip-class="{{tooltipClass}}">
-        <img class="fhud-rmu-avatar-image" src="{{portrait.img}}" alt="">
-        {{#if portrait.levelTooltip}}
-            <span class="fhud-rmu-badge" data-tooltip="{{portrait.levelTooltip}}" data-tooltip-class="{{tooltipClass}}">{{portrait.level}}</span>
-        {{/if}}
-    </button>
-    <div class="fhud-rmu-who">
-        <div class="fhud-rmu-name">{{portrait.name}}</div>
-        {{#with portrait.hp}}
-            <div class="fhud-rmu-meter hp{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
-                <i class="fhud-rmu-meter-fill" style="width: {{percent}}%"></i>
-                <span class="fhud-rmu-meter-text">{{label}} {{text}}</span>
-            </div>
-        {{/with}}
-        {{#with portrait.pp}}
-            <div class="fhud-rmu-meter pp" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
-                <i class="fhud-rmu-meter-fill" style="width: {{percent}}%"></i>
-                <span class="fhud-rmu-meter-text">{{label}} {{text}}</span>
-            </div>
-        {{/with}}
-    </div>
-    {{#if portrait.showStats}}
-        <div class="fhud-rmu-stats">
-            {{#each portrait.stats}}
-                <span class="fhud-rmu-stat {{id}}{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{label}} <b>{{value}}</b></span>
-            {{/each}}
-            {{#with portrait.conditions}}
-                <div class="fhud-rmu-conditions">
-                    {{#each icons}}
-                        <button type="button" class="fhud-rmu-condition{{#if danger}} danger{{/if}}" data-action="openConditions" aria-label="{{name}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
-                            {{#if img}}
-                                <img class="fhud-rmu-condition-image" src="{{img}}" alt="">
-                            {{else}}
-                                <span class="fhud-rmu-icon auto-awesome" aria-hidden="true"></span>
-                            {{/if}}
-                            {{#if count}}<span class="fhud-rmu-condition-count">{{count}}</span>{{/if}}
-                        </button>
-                    {{/each}}
-                    {{#with overflow}}
-                        <button type="button" class="fhud-rmu-condition overflow" data-action="openConditions" aria-label="{{text}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{text}}</button>
-                    {{/with}}
+<div class="fhud-rmu-module fhud-rmu-portrait{{#unless parts.portraitImage}} no-image{{/unless}}">
+    {{#if parts.portraitImage}}
+        <button type="button" class="fhud-rmu-avatar" data-action="openSheet" aria-label="{{portrait.name}}" data-tooltip="{{portrait.imageTooltip}}" data-tooltip-class="{{tooltipClass}}">
+            <img class="fhud-rmu-avatar-image" src="{{portrait.img}}" alt="">
+            {{#if portrait.levelTooltip}}
+                <span class="fhud-rmu-badge" data-tooltip="{{portrait.levelTooltip}}" data-tooltip-class="{{tooltipClass}}">{{portrait.level}}</span>
+            {{/if}}
+        </button>
+    {{/if}}
+    {{#if parts.portraitInfo}}
+        <div class="fhud-rmu-who">
+            {{#if parts.portraitImage}}
+                <div class="fhud-rmu-name">{{portrait.name}}</div>
+            {{else}}
+                <button type="button" class="fhud-rmu-name fhud-rmu-name-button" data-action="openSheet" data-tooltip="{{portrait.imageTooltip}}" data-tooltip-class="{{tooltipClass}}">
+                    <span class="fhud-rmu-name-text">{{portrait.name}}</span>
+                    {{#if portrait.levelTooltip}}
+                        <span class="fhud-rmu-badge" data-tooltip="{{portrait.levelTooltip}}" data-tooltip-class="{{tooltipClass}}">{{portrait.level}}</span>
+                    {{/if}}
+                </button>
+            {{/if}}
+            {{#with portrait.hp}}
+                <div class="fhud-rmu-meter hp{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                    <i class="fhud-rmu-meter-fill" style="width: {{percent}}%"></i>
+                    <span class="fhud-rmu-meter-text">{{label}} {{text}}</span>
+                </div>
+            {{/with}}
+            {{#with portrait.pp}}
+                <div class="fhud-rmu-meter pp" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                    <i class="fhud-rmu-meter-fill" style="width: {{percent}}%"></i>
+                    <span class="fhud-rmu-meter-text">{{label}} {{text}}</span>
                 </div>
             {{/with}}
         </div>
+    {{/if}}
+    {{#if parts.portraitStats}}
+        {{#if portrait.showStats}}
+            <div class="fhud-rmu-stats">
+                {{#each portrait.stats}}
+                    <span class="fhud-rmu-stat {{id}}{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{label}} <b>{{value}}</b></span>
+                {{/each}}
+                {{#with portrait.conditions}}
+                    <div class="fhud-rmu-conditions">
+                        {{#each icons}}
+                            <button type="button" class="fhud-rmu-condition{{#if danger}} danger{{/if}}" data-action="openConditions" aria-label="{{name}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                                {{#if img}}
+                                    <img class="fhud-rmu-condition-image" src="{{img}}" alt="">
+                                {{else}}
+                                    <span class="fhud-rmu-icon auto-awesome" aria-hidden="true"></span>
+                                {{/if}}
+                                {{#if count}}<span class="fhud-rmu-condition-count">{{count}}</span>{{/if}}
+                            </button>
+                        {{/each}}
+                        {{#with overflow}}
+                            <button type="button" class="fhud-rmu-condition overflow" data-action="openConditions" aria-label="{{text}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{text}}</button>
+                        {{/with}}
+                    </div>
+                {{/with}}
+            </div>
+        {{/if}}
     {{/if}}
 </div>

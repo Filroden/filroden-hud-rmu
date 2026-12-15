@@ -3,19 +3,41 @@
  * layout.
  *
  * Every setting is the user's own (client scope). The HUD's layout (where it sits, its
- * orientation and alignment) is kept in one object, so a single value holds every layout choice
- * and a saved layout from an older version fills its missing choices from the defaults.
- * Orientation and alignment are also offered as ordinary entries in Configure Settings; those
- * two entries only pass the user's choice on to the layout object.
+ * orientation and alignment, which parts of the bar show, the tray's columns, the scale, and
+ * whether the HUD is collapsed and its tray pinned, and its theme and colour) is kept in one object, so a single value
+ * holds every layout choice and a saved layout from an older version fills its missing choices
+ * from the defaults. The HUD's own Layout panel changes it; Configure Settings keeps only Show
+ * the HUD and Reset position, the way back if the HUD is ever out of reach.
  */
 
-import { ALIGNMENT, CONDITION_DISPLAY, I18N_PREFIX, KEYBINDING, MODULE_ID, ORIENTATION, SETTING, TRAY_FILTER } from "./constants.js";
+import {
+    ALIGNMENT,
+    COMPONENT,
+    CONDITION_DISPLAY,
+    DEFAULT_TRAY_COLUMNS,
+    HUE,
+    I18N_PREFIX,
+    KEYBINDING,
+    MODULE_ID,
+    ORIENTATION,
+    SCALE,
+    SETTING,
+    THEME_CHOICE,
+    TRAY_COLUMN_CHOICES,
+    TRAY_FILTER,
+} from "./constants.js";
 
 /** The layout used until the user changes it. A null anchor means "the default place". */
 const DEFAULT_LAYOUT = Object.freeze({
     anchor: null,
     orientation: ORIENTATION.horizontal,
     alignment: ALIGNMENT.center,
+    theme: THEME_CHOICE.foundry,
+    hue: HUE.gold.id,
+    columns: DEFAULT_TRAY_COLUMNS,
+    scale: SCALE.default,
+    collapsed: false,
+    pinned: false,
 });
 
 /**
@@ -53,25 +75,83 @@ function readSetting(key, fallback) {
 }
 
 /**
- * The HUD's layout, with every choice checked and missing ones filled from the defaults.
- * @returns {{anchor: {x: number, y: number}|null, orientation: string, alignment: string}}
+ * Which parts of the bar show: each COMPONENT that the stored value does not turn off. A part
+ * missing from the stored value (a layout saved before it existed) is on.
+ * @param {*} stored - The stored components object.
+ * @returns {Record<string, boolean>}
  */
-export function getLayout() {
-    const stored = readSetting(SETTING.layout, {}) ?? {};
+function readComponents(stored) {
+    const source = stored && typeof stored === "object" ? stored : {};
+    return Object.fromEntries(Object.values(COMPONENT).map(({ id }) => [id, source[id] !== false]));
+}
+
+/**
+ * A scale within SCALE's range, on one of the slider's steps; the default when the value is not
+ * a number.
+ * @param {*} value
+ * @returns {number}
+ */
+export function normalizeScale(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return SCALE.default;
+    const clamped = Math.min(Math.max(number, SCALE.min), SCALE.max);
+    const steps = Math.round((clamped - SCALE.min) / SCALE.step);
+    // Rounded to hundredths, so 0.7 + 6 x 0.05 is stored as 1 rather than 0.9999999999999999.
+    return Math.round((SCALE.min + steps * SCALE.step) * 100) / 100;
+}
+
+/**
+ * A tray column count from TRAY_COLUMN_CHOICES, or the default.
+ * @param {*} value
+ * @returns {number}
+ */
+function readColumns(value) {
+    const number = Number(value);
+    return TRAY_COLUMN_CHOICES.includes(number) ? number : DEFAULT_TRAY_COLUMNS;
+}
+
+/**
+ * A layout object with every choice checked and missing ones filled from the defaults. Kept
+ * apart from reading the setting so it can be checked outside Foundry.
+ * @param {*} stored - The stored layout, of any age or shape.
+ * @returns {{anchor: {x: number, y: number}|null, orientation: string, alignment: string,
+ *   theme: string, hue: string, components: Record<string, boolean>, columns: number,
+ *   scale: number, collapsed: boolean, pinned: boolean}}
+ */
+export function normalizeLayout(stored) {
+    const source = stored && typeof stored === "object" ? stored : {};
     return {
-        anchor: isAnchor(stored.anchor) ? { x: stored.anchor.x, y: stored.anchor.y } : null,
-        orientation: choiceOr(stored.orientation, ORIENTATION, DEFAULT_LAYOUT.orientation),
-        alignment: choiceOr(stored.alignment, ALIGNMENT, DEFAULT_LAYOUT.alignment),
+        anchor: isAnchor(source.anchor) ? { x: source.anchor.x, y: source.anchor.y } : null,
+        orientation: choiceOr(source.orientation, ORIENTATION, DEFAULT_LAYOUT.orientation),
+        alignment: choiceOr(source.alignment, ALIGNMENT, DEFAULT_LAYOUT.alignment),
+        theme: choiceOr(source.theme, THEME_CHOICE, DEFAULT_LAYOUT.theme),
+        hue: Object.hasOwn(HUE, source.hue ?? "") ? source.hue : DEFAULT_LAYOUT.hue,
+        components: readComponents(source.components),
+        columns: readColumns(source.columns),
+        scale: normalizeScale(source.scale),
+        collapsed: source.collapsed === true,
+        pinned: source.pinned === true,
     };
 }
 
 /**
- * Saves changes to the layout, keeping the choices not given.
- * @param {object} changes - Any of anchor, orientation, alignment.
+ * The HUD's layout, with every choice checked and missing ones filled from the defaults.
+ * @returns {object} See normalizeLayout.
+ */
+export function getLayout() {
+    return normalizeLayout(readSetting(SETTING.layout, {}));
+}
+
+/**
+ * Saves changes to the layout, keeping the choices not given. A change to components names
+ * only the parts that change; the others keep their state.
+ * @param {object} changes - Any of the layout's keys.
  * @returns {Promise<void>}
  */
 export async function updateLayout(changes) {
-    await game.settings.set(MODULE_ID, SETTING.layout, { ...getLayout(), ...changes });
+    const current = getLayout();
+    const components = changes.components ? { ...current.components, ...changes.components } : current.components;
+    await game.settings.set(MODULE_ID, SETTING.layout, normalizeLayout({ ...current, ...changes, components }));
 }
 
 /**
@@ -80,6 +160,15 @@ export async function updateLayout(changes) {
  */
 export function isHudEnabled() {
     return readSetting(SETTING.enabled, true) !== false;
+}
+
+/**
+ * Saves which effects the portrait's condition icons show.
+ * @param {string} value - A CONDITION_DISPLAY value.
+ * @returns {Promise<void>}
+ */
+export async function setConditionDisplay(value) {
+    await game.settings.set(MODULE_ID, SETTING.conditionIcons, choiceOr(value, CONDITION_DISPLAY, CONDITION_DISPLAY.token));
 }
 
 /**
@@ -113,16 +202,6 @@ export async function setFilterOn(filterId, on) {
 }
 
 /**
- * The choices of a Configure Settings entry, localised.
- * @param {object} values - An object whose values are the choices.
- * @param {string} keyPrefix - Language key prefix of the choices' names.
- * @returns {Record<string, string>}
- */
-function localizedChoices(values, keyPrefix) {
-    return Object.fromEntries(Object.values(values).map((value) => [value, game.i18n.localize(`${keyPrefix}.${value}`)]));
-}
-
-/**
  * Builds the settings menu that puts the HUD back in its default place.
  *
  * Foundry's settings menus open an application, and there is no plain button entry, so the
@@ -142,38 +221,14 @@ function resetPositionMenu(onReset) {
 }
 
 /**
- * Registers a Configure Settings entry that passes its choice on to the layout object.
- * @param {string} key - The entry's setting key, which is also the layout's key.
- * @param {object} values - The allowed choices.
- * @param {string} keyPrefix - Language key prefix of the entry.
- * @param {Function} onChange - Called after the layout has changed.
- */
-function registerLayoutChoice(key, values, keyPrefix, onChange) {
-    game.settings.register(MODULE_ID, key, {
-        name: game.i18n.localize(`${keyPrefix}.Name`),
-        hint: game.i18n.localize(`${keyPrefix}.Hint`),
-        scope: "client",
-        config: true,
-        type: String,
-        choices: localizedChoices(values, keyPrefix),
-        default: DEFAULT_LAYOUT[key],
-        onChange: async (value) => {
-            await updateLayout({ [key]: choiceOr(value, values, DEFAULT_LAYOUT[key]) });
-            onChange();
-        },
-    });
-}
-
-/**
  * Registers the module's settings. Called during Foundry's init hook.
  * @param {object} callbacks
  * @param {Function} callbacks.onEnabledChange - Called when the user shows or hides the HUD.
- * @param {Function} callbacks.onLayoutChange - Called when orientation or alignment changes.
  * @param {Function} callbacks.onResetPosition - Called when the user resets the HUD's place.
  * @param {Function} callbacks.onDisplayChange - Called when a choice of what the HUD shows
  *   changes (the condition icons).
  */
-export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosition, onDisplayChange }) {
+export function registerSettings({ onEnabledChange, onResetPosition, onDisplayChange }) {
     game.settings.register(MODULE_ID, SETTING.enabled, {
         name: game.i18n.localize(`${I18N_PREFIX}.Setting.Enabled.Name`),
         hint: game.i18n.localize(`${I18N_PREFIX}.Setting.Enabled.Hint`),
@@ -189,8 +244,6 @@ export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosit
         type: Object,
         default: { ...DEFAULT_LAYOUT },
     });
-    registerLayoutChoice(SETTING.orientation, ORIENTATION, `${I18N_PREFIX}.Setting.Orientation`, onLayoutChange);
-    registerLayoutChoice(SETTING.alignment, ALIGNMENT, `${I18N_PREFIX}.Setting.Alignment`, onLayoutChange);
     game.settings.registerMenu(MODULE_ID, SETTING.resetPosition, {
         name: game.i18n.localize(`${I18N_PREFIX}.Setting.ResetPosition.Name`),
         label: game.i18n.localize(`${I18N_PREFIX}.Setting.ResetPosition.Label`),
@@ -199,13 +252,12 @@ export function registerSettings({ onEnabledChange, onLayoutChange, onResetPosit
         type: resetPositionMenu(onResetPosition),
         restricted: false,
     });
+    // Chosen in the HUD's Layout panel. Kept as its own setting (not in the layout object), so a
+    // value saved when it was a Configure Settings entry carries over.
     game.settings.register(MODULE_ID, SETTING.conditionIcons, {
-        name: game.i18n.localize(`${I18N_PREFIX}.Setting.ConditionIcons.Name`),
-        hint: game.i18n.localize(`${I18N_PREFIX}.Setting.ConditionIcons.Hint`),
         scope: "client",
-        config: true,
+        config: false,
         type: String,
-        choices: localizedChoices(CONDITION_DISPLAY, `${I18N_PREFIX}.Setting.ConditionIcons`),
         default: CONDITION_DISPLAY.token,
         onChange: onDisplayChange,
     });

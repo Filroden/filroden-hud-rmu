@@ -18,19 +18,18 @@
  * right-click menu).
  *
  * Tiles fill each section down its columns, then across: a section knows how many rows its
- * tiles take, so a list reads top to bottom in the first column before it moves on.
+ * tiles take, so a list reads top to bottom in the first column before it moves on. The number
+ * of columns is the user's choice (1, 2 or 3); a page holds ROWS_PER_PAGE rows of them, so a tray
+ * keeps the same height whatever its width.
  */
 
-import { CHIP_LIMIT, I18N_PREFIX, ROWS_PER_PAGE, TRAY, TRAY_COLUMNS, TRAY_FILTER } from "../constants.js";
+import { CHIP_LIMIT, DEFAULT_TRAY_COLUMNS, I18N_PREFIX, ROWS_PER_PAGE, TRAY, TRAY_FILTER } from "../constants.js";
 import { buildTooltip } from "../format.js";
 import { buildAttackSections } from "../rmu/attacks.js";
 import { sharedTerm } from "../rmu/names.js";
 import { buildMiscSections } from "../rmu/resistances.js";
 import { buildSkillCategories } from "../rmu/skills.js";
 import { buildItemSpellGroups, buildSpellGroups } from "../rmu/spells.js";
-
-/** Tiles on one page of a paged section or of the search results. */
-const TILES_PER_PAGE = ROWS_PER_PAGE * TRAY_COLUMNS;
 
 /** Splits search text into words. */
 const WORD_SEPARATOR = /\s+/u;
@@ -207,17 +206,28 @@ export function findTile(data, trayId, tileId) {
 }
 
 /**
+ * Tiles on one page of a section or of the search results, for a number of columns.
+ * @param {number} columns
+ * @returns {number}
+ */
+export function tilesPerPage(columns) {
+    return ROWS_PER_PAGE * columns;
+}
+
+/**
  * One page of tiles, and the pager that moves between pages. The page is kept within the pages
  * there are, so a list that shrank (a filter turned on, a rank removed) never shows an empty
  * page.
  * @param {Array<object>} tiles
  * @param {number} page - The page asked for, from 0.
+ * @param {number} [columns] - The tray's columns.
  * @returns {{tiles: Array<object>, page: number, pager: object|null}}
  */
-export function pageOf(tiles, page) {
-    const pages = Math.max(1, Math.ceil(tiles.length / TILES_PER_PAGE));
-    const current = Math.min(Math.max(0, page), pages - 1);
-    const start = current * TILES_PER_PAGE;
+export function pageOf(tiles, page, columns = DEFAULT_TRAY_COLUMNS) {
+    const size = tilesPerPage(columns);
+    const pages = Math.max(1, Math.ceil(tiles.length / size));
+    const current = Math.min(Math.max(0, Number(page) || 0), pages - 1);
+    const start = current * size;
     const pager = pages > 1
         ? {
             label: game.i18n.format(`${I18N_PREFIX}.Tray.Page`, { page: current + 1, pages }),
@@ -225,7 +235,7 @@ export function pageOf(tiles, page) {
             hasNext: current < pages - 1,
         }
         : null;
-    return { tiles: tiles.slice(start, start + TILES_PER_PAGE), page: current, pager };
+    return { tiles: tiles.slice(start, start + size), page: current, pager };
 }
 
 /**
@@ -296,17 +306,18 @@ export function searchTiles(groups, search) {
  * @param {Array<{tiles: Array<object>}>} groups
  * @param {string} search
  * @param {number} page - The page asked for, from 0.
+ * @param {number} columns - The tray's columns.
  * @returns {{sections: Array<object>, empty: string|null, page: number}}
  */
-function searchView(groups, search, page) {
+function searchView(groups, search, page, columns) {
     const matches = searchTiles(groups, search);
     if (matches.length === 0) {
         return { sections: [], empty: game.i18n.localize(`${I18N_PREFIX}.Tray.NoMatches`), page: 0 };
     }
-    const paged = pageOf(matches, page);
+    const paged = pageOf(matches, page, columns);
     const name = game.i18n.localize(`${I18N_PREFIX}.Tray.Matches`);
     return {
-        sections: [sectionOf({ name, showDetail: true, tiles: paged.tiles }, matches.length, paged.pager)],
+        sections: [sectionOf({ name, showDetail: true, tiles: paged.tiles }, matches.length, columns, paged.pager)],
         empty: null,
         page: paged.page,
     };
@@ -324,14 +335,15 @@ function chosenGroup(groups, groupId) {
 }
 
 /**
- * A section as the tray template draws it: its title, count and optional button, the item its
- * title stands for (if any), its tiles with the number of rows they fill, and its pager.
+ * A section as the tray template draws it: its title, count and optional button, the item its title stands for (if any), its tiles with the number of rows
+ * they fill, and its pager.
  * @param {object} group - The group, with only the tiles to draw.
  * @param {string|number} count - The title's count.
+ * @param {number} columns - The tray's columns.
  * @param {object|null} [pager]
  * @returns {object}
  */
-function sectionOf(group, count, pager = null) {
+function sectionOf(group, count, columns, pager = null) {
     return {
         name: group.name,
         count,
@@ -339,7 +351,7 @@ function sectionOf(group, count, pager = null) {
         itemId: group.itemId ?? null,
         titleTooltip: group.titleTooltip ?? null,
         showDetail: Boolean(group.showDetail),
-        rows: Math.max(1, Math.ceil(group.tiles.length / TRAY_COLUMNS)),
+        rows: Math.max(1, Math.ceil(group.tiles.length / columns)),
         tiles: group.tiles,
         pager,
     };
@@ -406,13 +418,14 @@ function groupNavigation(tray, groups, group) {
  * @param {object} group - The group, with its visible tiles.
  * @param {number} page
  * @param {boolean} rankedOn - Whether the Ranked only filter applies.
+ * @param {number} columns - The tray's columns.
  * @returns {{section: object, page: number}}
  */
-function pagedSection(group, page, rankedOn) {
-    const paged = pageOf(group.tiles, page);
+function pagedSection(group, page, rankedOn, columns) {
+    const paged = pageOf(group.tiles, page, columns);
     const filterKey = rankedOn ? "Tray.RankedOnly" : "Tray.AllSkills";
     const count = countText(group, game.i18n.localize(`${I18N_PREFIX}.${filterKey}`));
-    const section = sectionOf({ ...group, tiles: paged.tiles }, count, paged.pager);
+    const section = sectionOf({ ...group, tiles: paged.tiles }, count, columns, paged.pager);
     return { section, page: paged.page };
 }
 
@@ -421,7 +434,7 @@ function pagedSection(group, page, rankedOn) {
  * for the chosen tab's groups, then the chosen group's page.
  * @param {object} tray - The tray's definition from TRAY.
  * @param {Array<object>} groups - The tray's visible groups.
- * @param {object} state - The tray state (tabId, groupId, page, filters).
+ * @param {object} state - The tray state (tabId, groupId, page, filters, columns).
  * @returns {object}
  */
 function chosenGroupView(tray, groups, state) {
@@ -429,17 +442,29 @@ function chosenGroupView(tray, groups, state) {
     const group = chosenGroup(tab.groups, state.groupId);
     if (!group) return { tabs: tab.tabs, chips: [], picker: null, sections: [], tabId: tab.tabId, groupId: state.groupId ?? null, page: 0 };
     const rankedOn = trayFilters(tray, state.filters).includes(TRAY_FILTER.ranked.id);
-    const { section, page } = pagedSection(group, state.page, rankedOn);
+    const { section, page } = pagedSection(group, state.page, rankedOn, state.columns);
     return { tabs: tab.tabs, ...groupNavigation(tray, tab.groups, group), sections: [section], tabId: tab.tabId, groupId: group.id, page };
 }
 
 /**
- * A tray that shows all its groups at once, each as a section with its count.
+ * A tray that shows all its groups at once (Attacks, Items, Misc), each as a section with its
+ * count. A section with more tiles than one page holds gets its own pager, so a creature with
+ * dozens of natural attacks still fits on screen; each section keeps its own page.
  * @param {Array<object>} groups - The tray's visible groups.
- * @returns {Array<object>}
+ * @param {Record<string, number>} sectionPages - The page asked for in each section, by group id.
+ * @param {number} columns - The tray's columns.
+ * @returns {{sections: Array<object>, sectionPages: Record<string, number>}}
  */
-function allGroupsView(groups) {
-    return groups.map((group) => sectionOf(group, countText(group, group.tiles.length)));
+function allGroupsView(groups, sectionPages, columns) {
+    const pages = {};
+    const sections = groups.map((group) => {
+        const paged = pageOf(group.tiles, sectionPages?.[group.id] ?? 0, columns);
+        if (paged.pager) pages[group.id] = paged.page;
+        const section = sectionOf({ ...group, tiles: paged.tiles }, countText(group, group.tiles.length), columns, paged.pager);
+        // The pager names its section, since each section here keeps its own page.
+        return { ...section, pageKey: group.id };
+    });
+    return { sections, sectionPages: pages };
 }
 
 /**
@@ -461,10 +486,22 @@ function filterToggle(filterId, filters) {
 }
 
 /**
- * The tray's head: its search box and filter toggles, where the tray has them.
+ * The pin toggle at the end of every tray's head. Pinned, the tray stays open after a roll and
+ * after a click on the canvas.
+ * @param {boolean} pinned
+ * @returns {{on: boolean, label: string, tooltip: string}}
+ */
+function pinToggle(pinned) {
+    const label = game.i18n.localize(`${I18N_PREFIX}.Tray.${pinned ? "Unpin" : "Pin"}`);
+    const hint = game.i18n.localize(`${I18N_PREFIX}.Tooltip.${pinned ? "Unpin" : "Pin"}`);
+    return { on: pinned, label, tooltip: buildTooltip({ title: label, subtitle: hint }) };
+}
+
+/**
+ * The tray's head: its search box and filter toggles, where the tray has them, and the pin.
  * @param {object} tray - The tray's definition from TRAY.
  * @param {object} state
- * @returns {{search: object|null, filters: Array<object>}}
+ * @returns {{search: object|null, filters: Array<object>, pin: object}}
  */
 function headView(tray, state) {
     const search = tray.searchable
@@ -475,7 +512,7 @@ function headView(tray, state) {
         }
         : null;
     const filters = (tray.filters ?? []).map((id) => filterToggle(id, state.filters));
-    return { search, filters };
+    return { search, filters, pin: pinToggle(Boolean(state.pinned)) };
 }
 
 /**
@@ -503,18 +540,35 @@ function emptyText(view, tray, filters) {
  * @param {number} state.page - The page asked for, from 0.
  * @param {string} state.search - The search text.
  * @param {Array<string>} [state.filters] - The ids of the filters turned on.
+ * @param {number} [state.columns] - The tray's columns (1, 2 or 3).
+ * @param {Record<string, number>} [state.sectionPages] - Each section's page, for a tray that
+ *   shows every section at once.
+ * @param {boolean} [state.pinned] - Whether the tray is pinned open (its head's pin toggle).
  * @returns {object|null} Null when no tray is open.
  */
 export function buildTrayView(data, state) {
     const tray = trayDefinition(state.trayId);
     if (!tray) return null;
     const filters = state.filters ?? [];
+    const columns = state.columns ?? DEFAULT_TRAY_COLUMNS;
+    const full = { ...state, filters, columns };
     const groups = visibleGroups(data, tray, filters);
     const searching = Boolean(tray.searchable && searchWords(state.search).length);
-    const base = { id: tray.id, title: trayName(tray), searching, tabs: [], chips: [], picker: null, empty: null, ...headView(tray, { ...state, filters }) };
+    const base = {
+        id: tray.id,
+        title: trayName(tray),
+        searching,
+        columns,
+        tabs: [],
+        chips: [],
+        picker: null,
+        empty: null,
+        sectionPages: {},
+        ...headView(tray, full),
+    };
     let view;
-    if (searching) view = { ...base, tabId: state.tabId ?? null, groupId: state.groupId, ...searchView(groups, state.search, state.page) };
-    else if (tray.chosenGroup) view = { ...base, ...chosenGroupView(tray, groups, { ...state, filters }) };
-    else view = { ...base, sections: allGroupsView(groups), tabId: null, groupId: null, page: 0 };
+    if (searching) view = { ...base, tabId: state.tabId ?? null, groupId: state.groupId, ...searchView(groups, state.search, state.page, columns) };
+    else if (tray.chosenGroup) view = { ...base, ...chosenGroupView(tray, groups, full) };
+    else view = { ...base, ...allGroupsView(groups, state.sectionPages, columns), tabId: null, groupId: null, page: 0 };
     return { ...view, empty: emptyText(view, tray, filters) };
 }

@@ -3,20 +3,27 @@
  * and the tray the rail opens.
  *
  * It is created once, when the game is ready, and rendered or closed as the followed token
- * changes. It has two parts: "bar" (grip, portrait, rail, turn button) and "tray", so the tray can be
- * re-rendered on its own (typing in its search box, choosing a tab, a chip or a list, turning a
- * page), and the bar on its own when only the combat moves on. Its place on screen is managed
- * here rather than by Foundry's window positioning: see placement.js for the rules.
+ * changes. It has three parts: "bar" (grip, portrait, rail, turn button, controls), "tray", so
+ * the tray can be re-rendered on its own (typing in its search box, choosing a tab, a chip or a
+ * list, turning a page), and "layout", the Layout panel, which opens where a tray opens and
+ * takes its place. The bar is re-rendered on its own when only the combat moves on. Its place
+ * on screen is managed here rather than by Foundry's window positioning: see placement.js for
+ * the rules.
+ *
+ * The bar and the tray are drawn at the user's scale (a CSS scale from their top left corner,
+ * so placement can work from their unscaled size times the scale). The Layout panel is not
+ * scaled, so its scale slider keeps its size while it is dragged.
  */
 
-import { HUE_CLASS, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
+import { HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
-import { getActiveFilters, getConditionDisplay, getLayout, isHudEnabled, setFilterOn, updateLayout } from "../settings.js";
+import { getActiveFilters, getConditionDisplay, getLayout, isHudEnabled, normalizeScale, setConditionDisplay, setFilterOn, updateLayout } from "../settings.js";
 import { openConditionsTab, useTile, useTurn } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
-import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, trayBox } from "./placement.js";
+import { barParts, buildControls, buildLayoutPanel, rangeFill, scaleText } from "./layout-panel.js";
+import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
 import { buildRail, buildTrayData, buildTrayView, findTile, trayHasTiles } from "./trays.js";
@@ -42,6 +49,39 @@ const NO_HOTBAR_OFFSET_REM = 5;
 /** Classes on the HUD's element for each layout choice, so the stylesheet can follow them. */
 const LAYOUT_CLASS_PREFIX = Object.freeze({ alignment: "align-" });
 
+/** The CSS variable that fills a slider's track up to its thumb (see the stylesheet). */
+const RANGE_PROGRESS_PROPERTY = "--fhud-rmu-range-progress";
+
+/** The layout keys that change the HUD's colours, its tooltips' included. */
+const THEME_KEYS = Object.freeze(["theme", "hue"]);
+
+/** Class on the HUD's element while it is collapsed. */
+const COLLAPSED_CLASS = "collapsed";
+
+/** The CSS variable that scales the bar and the tray (see the stylesheet). */
+const SCALE_PROPERTY = "--fhud-rmu-scale";
+
+/**
+ * The CSS variable that scales the HUD's tooltips (see the stylesheet). Foundry draws every
+ * tooltip in its own element at the end of the page, outside the HUD, so the HUD's own scale
+ * variable never reaches it; this one is set on the document's root element, which the tooltip
+ * inherits from. Setting it there (rather than baking the scale into each tooltip's HTML) keeps
+ * tooltips that were built before a scale change in step with it.
+ */
+const TOOLTIP_SCALE_PROPERTY = "--fhud-rmu-tooltip-scale";
+
+/** Scale values are fractions; the Layout panel's slider works in whole percent. */
+const PERCENT = 100;
+
+/** The layout keys a segmented control of the Layout panel may set, with how each value is read. */
+const LAYOUT_CHOICE = Object.freeze({
+    orientation: String,
+    alignment: String,
+    theme: String,
+    hue: String,
+    columns: Number,
+});
+
 /** The main mouse button, the only one that drags the HUD. */
 const MAIN_BUTTON = 0;
 
@@ -53,13 +93,17 @@ const SELECTOR = Object.freeze({
     search: ".fhud-rmu-search-input",
     picker: ".fhud-rmu-picker-select",
     seal: ".fhud-rmu-seal",
+    layout: ".fhud-rmu-layout",
+    layoutSelect: ".fhud-rmu-layout-select",
+    scaleInput: ".fhud-rmu-layout .fhud-rmu-range-input",
+    scaleValue: ".fhud-rmu-layout .fhud-rmu-range-value",
 });
 
 /** Class that runs the turn button's pulse (see the stylesheet). */
 const TURN_START_CLASS = "turn-start";
 
 /** The HUD's parts, for renders of only some of them. */
-const PART = Object.freeze({ bar: "bar", tray: "tray" });
+const PART = Object.freeze({ bar: "bar", tray: "tray", layout: "layout" });
 
 /** The key that clears the search box, or closes the tray when the box is empty. */
 const ESCAPE_KEY = "Escape";
@@ -123,11 +167,14 @@ function interfaceThemeClass() {
 }
 
 /**
- * The HUD's theme and hue classes, for its parts and its tooltips.
+ * The HUD's theme and hue classes, for its parts and its tooltips: the user's Theme choice
+ * (Foundry's interface theme unless they chose dark or light) and Colour choice.
  * @returns {string}
  */
 function hudThemeClasses() {
-    return `${interfaceThemeClass()} ${HUE_CLASS}`;
+    const { theme, hue } = getLayout();
+    const themeClass = theme === THEME_CHOICE.foundry ? interfaceThemeClass() : THEME_CLASS[theme];
+    return `${themeClass} ${HUE[hue].cssClass}`;
 }
 
 export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -147,6 +194,12 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             toggleFilter: FilrodenHud.#onToggleFilter,
             useTurn: FilrodenHud.#onUseTurn,
             openConditions: FilrodenHud.#onOpenConditions,
+            toggleLayout: FilrodenHud.#onToggleLayout,
+            toggleCollapse: FilrodenHud.#onToggleCollapse,
+            togglePin: FilrodenHud.#onTogglePin,
+            setLayout: FilrodenHud.#onSetLayout,
+            toggleComponent: FilrodenHud.#onToggleComponent,
+            resetPosition: FilrodenHud.#onResetPosition,
         },
     };
 
@@ -154,6 +207,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     static PARTS = {
         bar: { template: TEMPLATE.bar },
         tray: { template: TEMPLATE.tray },
+        layout: { template: TEMPLATE.layout },
     };
 
     /** The token the HUD shows, or null while it is hidden. */
@@ -180,6 +234,28 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** The open tray's page, from 0. */
     #page = 0;
+
+    /**
+     * The page of each section of the open tray, by section id, for a tray that shows every
+     * section at once (Attacks, Items, Misc), where each long section pages on its own.
+     */
+    #sectionPages = {};
+
+    /** Whether the Layout panel is open. Not saved: the panel is closed after a reload. */
+    #layoutOpen = false;
+
+    /**
+     * The scale shown while the Layout panel's slider is being dragged, or null. The slider only
+     * saves its value when it is released, so the HUD follows the pointer without a settings
+     * write (or a render, which would replace the slider under the pointer) at every step.
+     */
+    #scalePreview = null;
+
+    /**
+     * The focus key of the Layout panel control that had keyboard focus when a render began, or
+     * null. A render replaces the panel's controls, so focus is put back afterwards.
+     */
+    #layoutFocus = null;
 
     /** The open tray's search text. */
     #search = "";
@@ -237,6 +313,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         if (count !== this.#refreshCount) return;
         if (token !== this.#token) {
             this.#page = 0;
+            this.#sectionPages = {};
             this.#search = "";
         }
         this.#token = token;
@@ -288,13 +365,14 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Closes the open tray.
-     * @returns {boolean} True if a tray was open.
+     * Closes the open tray, or the Layout panel, whichever is open (a pinned tray too).
+     * @returns {boolean} True if either was open.
      */
     closeTray() {
-        if (!this.#openTray) return false;
+        if (!this.#openTray && !this.#layoutOpen) return false;
         this.#resetTray();
-        this.#renderParts(PART.bar, PART.tray);
+        this.#layoutOpen = false;
+        this.#renderParts(PART.bar, PART.tray, PART.layout);
         return true;
     }
 
@@ -306,8 +384,12 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         if (this.rendered) this.#place();
     }
 
-    /** Applies a changed orientation or alignment. */
+    /**
+     * Applies a changed layout: closes the tray if the rail it belongs to is no longer shown,
+     * then draws every part again.
+     */
     applyLayout() {
+        if (!barParts(getLayout()).actions) this.#resetTray();
         if (this.rendered) this.render();
     }
 
@@ -323,12 +405,18 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Closes the open tray when the user presses on the canvas. Registered on the document, in
-     * the capture phase, so it sees the press before the canvas handles it.
+     * Closes the Layout panel, and the open tray unless it is pinned, when the user presses on
+     * the canvas. Registered on the document, in the capture phase, so it sees the press before
+     * the canvas handles it.
      * @param {PointerEvent} event
      */
     onDocumentPointerDown(event) {
-        if (this.#openTray && event.target?.id === CANVAS_ELEMENT_ID) this.closeTray();
+        if (event.target?.id !== CANVAS_ELEMENT_ID) return;
+        const closeTray = Boolean(this.#openTray) && !getLayout().pinned;
+        if (!closeTray && !this.#layoutOpen) return;
+        if (closeTray) this.#resetTray();
+        this.#layoutOpen = false;
+        this.#renderParts(PART.bar, PART.tray, PART.layout);
     }
 
     /** @override */
@@ -337,8 +425,12 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const themeClasses = hudThemeClasses();
         setTooltipTheme(themeClasses);
         const filters = getActiveFilters();
+        const layout = getLayout();
         return {
             ...context,
+            parts: barParts(layout),
+            controls: buildControls(layout, this.#layoutOpen),
+            layoutPanel: this.#layoutOpen ? buildLayoutPanel(layout, getConditionDisplay()) : null,
             themeClasses,
             tooltipClass: TOOLTIP_CLASS,
             hudLabel: game.i18n.localize(`${I18N_PREFIX}.Hud.Label`),
@@ -348,7 +440,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             portrait: this.#token ? buildPortrait(this.#token, getConditionDisplay()) : null,
             turn: this.#token ? buildTurnButton(this.#token, viewedCombat()) : null,
             rail: buildRail(this.#trayData, this.#openTray, filters),
-            tray: this.#trayView(filters),
+            tray: this.#trayView(filters, layout),
             labels: {
                 previousPage: game.i18n.localize(`${I18N_PREFIX}.Tray.PreviousPage`),
                 nextPage: game.i18n.localize(`${I18N_PREFIX}.Tray.NextPage`),
@@ -360,6 +452,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     async _preRender(context, options) {
         await super._preRender(context, options);
         this.#searchFocus = this.#readSearchFocus();
+        this.#layoutFocus = this.#readLayoutFocus();
     }
 
     /** @override */
@@ -383,6 +476,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             this.#bindSearch();
             this.#bindPicker();
         }
+        if (parts.includes(PART.layout)) this.#bindLayoutPanel();
         this.#place();
     }
 
@@ -412,23 +506,28 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * The open tray's view, keeping the group and page it actually shows (the asked-for ones
-     * may no longer exist after a change to the actor or a filter).
+     * The open tray's view, keeping the group and pages it actually shows (the asked-for ones
+     * may no longer exist after a change to the actor, a filter or the columns).
      * @param {Array<string>} filters - The ids of the filters turned on.
+     * @param {object} layout - From getLayout (columns, pinned).
      * @returns {object|null}
      */
-    #trayView(filters) {
+    #trayView(filters, layout) {
         const tabId = this.#chosenTabs.get(this.#trayKey()) ?? null;
         const view = buildTrayView(this.#trayData, {
             trayId: this.#openTray,
             tabId,
             groupId: this.#chosenGroups.get(this.#groupKey(tabId)) ?? null,
             page: this.#page,
+            sectionPages: this.#sectionPages,
             search: this.#search,
             filters,
+            columns: layout.columns,
+            pinned: layout.pinned,
         });
         if (!view) return null;
         this.#page = view.page;
+        this.#sectionPages = view.sectionPages;
         if (view.tabId) this.#chosenTabs.set(this.#trayKey(), view.tabId);
         if (view.groupId) this.#chosenGroups.set(this.#groupKey(view.tabId), view.groupId);
         return view;
@@ -451,10 +550,11 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         return tabId ? `${this.#trayKey()}:${tabId}` : this.#trayKey();
     }
 
-    /** Closes the tray in the HUD's state, forgetting its page and search (not its chosen group). */
+    /** Closes the tray in the HUD's state, forgetting its pages and search (not its chosen group). */
     #resetTray() {
         this.#openTray = null;
         this.#page = 0;
+        this.#sectionPages = {};
         this.#search = "";
     }
 
@@ -466,6 +566,81 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const input = this.element?.querySelector(SELECTOR.search);
         if (!input || document.activeElement !== input) return null;
         return { start: input.selectionStart, end: input.selectionEnd };
+    }
+
+    /**
+     * The focus key of the Layout panel control that has keyboard focus, if any.
+     * @returns {string|null}
+     */
+    #readLayoutFocus() {
+        const active = document.activeElement;
+        if (!active || !this.element?.querySelector(SELECTOR.layout)?.contains(active)) return null;
+        return active.dataset?.focusKey ?? null;
+    }
+
+    /**
+     * Listens to the Layout panel's drop-down and scale slider (ApplicationV2 actions are clicks
+     * only), and puts keyboard focus back on the control that had it before the panel was drawn
+     * again.
+     *
+     * The slider moves the HUD as it is dragged (input) and saves its value once, when it is
+     * released (change).
+     */
+    #bindLayoutPanel() {
+        const panel = this.element.querySelector(SELECTOR.layout);
+        if (!panel || panel.hidden) return;
+        const select = panel.querySelector(SELECTOR.layoutSelect);
+        select?.addEventListener("change", () => setConditionDisplay(select.value));
+        const slider = this.element.querySelector(SELECTOR.scaleInput);
+        slider?.addEventListener("input", () => this.#previewScale(slider.value));
+        slider?.addEventListener("change", () => this.#saveScale(slider.value));
+        if (this.#layoutFocus) {
+            const target = [...panel.querySelectorAll("[data-focus-key]")].find((element) => element.dataset.focusKey === this.#layoutFocus);
+            target?.focus({ preventScroll: true });
+        }
+        this.#layoutFocus = null;
+    }
+
+    /**
+     * Shows the HUD at the scale the slider is on, without saving it.
+     * @param {string} percent - The slider's value, in whole percent.
+     */
+    #previewScale(percent) {
+        this.#scalePreview = normalizeScale(Number(percent) / PERCENT);
+        const output = this.element?.querySelector(SELECTOR.scaleValue);
+        if (output) output.textContent = scaleText(Math.round(this.#scalePreview * PERCENT));
+        const slider = this.element?.querySelector(SELECTOR.scaleInput);
+        if (slider) {
+            const fill = rangeFill(Number(slider.value), Number(slider.min), Number(slider.max));
+            slider.style.setProperty(RANGE_PROGRESS_PROPERTY, `${fill}%`);
+        }
+        this.#place();
+    }
+
+    /**
+     * Saves the scale the slider was released on. Nothing is drawn again: the HUD already shows
+     * that scale.
+     * @param {string} percent - The slider's value, in whole percent.
+     * @returns {Promise<void>}
+     */
+    async #saveScale(percent) {
+        const scale = normalizeScale(Number(percent) / PERCENT);
+        this.#scalePreview = scale;
+        try {
+            await updateLayout({ scale });
+        } finally {
+            this.#scalePreview = null;
+            this.#place();
+        }
+    }
+
+    /**
+     * The scale the HUD is drawn at: the slider's while it is dragged, otherwise the saved one.
+     * @param {object} layout - From getLayout.
+     * @returns {number}
+     */
+    #scale(layout) {
+        return this.#scalePreview ?? layout.scale;
     }
 
     /**
@@ -529,25 +704,31 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#renderParts(PART.tray);
     }
 
-    /** Sets the classes the stylesheet uses for the orientation and alignment. */
+    /** Sets the classes the stylesheet uses for the orientation, alignment and collapsed state. */
     #applyLayoutClasses() {
-        const { orientation, alignment } = getLayout();
+        const { orientation, alignment, collapsed } = getLayout();
         const classes = this.element.classList;
         for (const value of Object.values(ORIENTATION)) classes.toggle(value, value === orientation);
         for (const name of [...classes]) {
             if (name.startsWith(LAYOUT_CLASS_PREFIX.alignment)) classes.remove(name);
         }
         classes.add(`${LAYOUT_CLASS_PREFIX.alignment}${alignment}`);
+        classes.toggle(COLLAPSED_CLASS, collapsed);
     }
 
     /**
      * Closes the HUD and forgets the token it showed. An open tray is closed too, so the HUD
-     * does not reappear with a tray open the next time a token is selected.
+     * does not reappear with a tray open the next time a token is selected, unless it is pinned:
+     * a pinned tray opens again for the next token that has it (switching tokens can pass
+     * through a moment with none selected). The Layout panel always closes.
      */
     async #hide() {
         this.#token = null;
         this.#trayData = null;
+        const pinnedTray = getLayout().pinned ? this.#openTray : null;
         this.#resetTray();
+        this.#openTray = pinnedTray;
+        this.#layoutOpen = false;
         if (this.rendered) await this.close({ animate: false });
     }
 
@@ -576,45 +757,61 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         });
     }
 
-    /** Places the HUD on its anchor (or where it is being dragged), then its tray. */
+    /**
+     * The bar's size on screen: its unscaled size times the scale it is drawn at.
+     * @param {HTMLElement} bar
+     * @param {number} scale
+     * @returns {{width: number, height: number}}
+     */
+    #barSize(bar, scale) {
+        return scaledSize(elementSize(bar), scale);
+    }
+
+    /** Places the HUD on its anchor (or where it is being dragged), then its tray and Layout panel. */
     #place() {
         const bar = this.element?.querySelector(SELECTOR.bar);
         if (!bar) return;
+        const layout = getLayout();
+        const scale = this.#scale(layout);
+        this.element.style.setProperty(SCALE_PROPERTY, String(scale));
+        document.documentElement.style.setProperty(TOOLTIP_SCALE_PROPERTY, String(scale));
         const rem = remInPixels();
-        const size = elementSize(bar);
+        const size = this.#barSize(bar, scale);
         const box = this.#dragBox ?? hudBoxForAnchor({
             anchor: this.#currentAnchor(rem),
             size,
             viewport: viewportSize(),
-            layout: getLayout(),
+            layout,
             margin: SCREEN_MARGIN_REM * rem,
         });
         this.element.style.left = `${box.left}px`;
         this.element.style.top = `${box.top}px`;
-        this.#placeTray(box, size, rem);
+        const placing = { hudBox: box, hudSize: size, layout, rem };
+        this.#placeBeside(this.element.querySelector(SELECTOR.tray), scale, placing);
+        this.#placeBeside(this.element.querySelector(SELECTOR.layout), 1, placing);
     }
 
     /**
-     * Places the open tray beside the HUD, in the HUD's own coordinates (the tray is inside the
-     * HUD's element).
-     * @param {{left: number, top: number}} hudBox
-     * @param {{width: number, height: number}} hudSize
-     * @param {number} rem
+     * Places the open tray, or the Layout panel, beside the HUD where a tray opens, in the HUD's
+     * own coordinates (both are inside the HUD's element). The tray is drawn at the HUD's scale;
+     * the panel at its normal size.
+     * @param {HTMLElement|null} element
+     * @param {number} scale - The scale the element is drawn at.
+     * @param {{hudBox: object, hudSize: object, layout: object, rem: number}} placing
      */
-    #placeTray(hudBox, hudSize, rem) {
-        const tray = this.element.querySelector(SELECTOR.tray);
-        if (!tray || tray.hidden) return;
+    #placeBeside(element, scale, { hudBox, hudSize, layout, rem }) {
+        if (!element || element.hidden) return;
         const box = trayBox({
             hudBox,
             hudSize,
-            traySize: elementSize(tray),
+            traySize: scaledSize(elementSize(element), scale),
             viewport: viewportSize(),
-            layout: getLayout(),
+            layout,
             gap: TRAY_GAP_REM * rem,
             margin: SCREEN_MARGIN_REM * rem,
         });
-        tray.style.left = `${box.left - hudBox.left}px`;
-        tray.style.top = `${box.top - hudBox.top}px`;
+        element.style.left = `${box.left - hudBox.left}px`;
+        element.style.top = `${box.top - hudBox.top}px`;
     }
 
     /**
@@ -633,12 +830,13 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const rect = this.element.getBoundingClientRect();
         const start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
         const margin = SCREEN_MARGIN_REM * remInPixels();
+        const scale = this.#scale(getLayout());
 
         const onMove = (moveEvent) => {
             const bar = this.element?.querySelector(SELECTOR.bar);
             if (!bar) return;
             const moved = { left: start.left + moveEvent.clientX - start.x, top: start.top + moveEvent.clientY - start.y };
-            this.#dragBox = clampBox(moved, elementSize(bar), viewportSize(), margin);
+            this.#dragBox = clampBox(moved, this.#barSize(bar, scale), viewportSize(), margin);
             this.#place();
         };
         const onEnd = () => {
@@ -661,7 +859,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#dragBox = null;
         const bar = this.element?.querySelector(SELECTOR.bar);
         if (!box || !bar) return;
-        this.#anchor = anchorForHudBox({ box, size: elementSize(bar), viewport: viewportSize(), layout: getLayout() });
+        const layout = getLayout();
+        this.#anchor = anchorForHudBox({ box, size: this.#barSize(bar, this.#scale(layout)), viewport: viewportSize(), layout });
         updateLayout({ anchor: this.#anchor }).catch((error) => console.error(`${LOG_PREFIX} Could not save the HUD's place:`, error));
         this.#place();
     }
@@ -715,13 +914,14 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const opening = this.#openTray !== trayId;
         this.#resetTray();
         if (opening) this.#openTray = trayId;
-        this.#renderParts(PART.bar, PART.tray);
+        this.#layoutOpen = false;
+        this.#renderParts(PART.bar, PART.tray, PART.layout);
     }
 
     /**
      * Rolls a tile. The tray closes once the roll passes its checks, just before the system
      * rolls, so the roll's dialogue or chat card is not hidden behind it; a warning (no target,
-     * weapon not equipped) leaves the tray open.
+     * weapon not equipped) leaves the tray open, and so does pinning it.
      * @this {FilrodenHud}
      * @param {PointerEvent} _event
      * @param {HTMLElement} target - The tile, whose data-tile-id names it.
@@ -731,9 +931,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const token = this.#token;
         if (!tile || !token) return;
         useTile(token, tile, () => {
-            // The tile is about to be removed with the tray, which would leave its tooltip showing.
+            // The tile may be about to be removed with the tray, which would leave its tooltip showing.
             game.tooltip?.deactivate();
-            this.closeTray();
+            if (!getLayout().pinned) this.closeTray();
         });
     }
 
@@ -762,13 +962,17 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Turns the open tray's page.
+     * Turns the open tray's page, or one section's page in a tray that shows every section.
      * @this {FilrodenHud}
      * @param {PointerEvent} _event
-     * @param {HTMLElement} target - The pager button, whose data-step is -1 or 1.
+     * @param {HTMLElement} target - The pager button, whose data-step is -1 or 1, and whose
+     *   data-section names its section when the section pages on its own.
      */
     static #onTurnPage(_event, target) {
-        this.#page += Number(target.dataset.step) || 0;
+        const step = Number(target.dataset.step) || 0;
+        const section = target.dataset.section;
+        if (section) this.#sectionPages = { ...this.#sectionPages, [section]: (this.#sectionPages[section] ?? 0) + step };
+        else this.#page += step;
         this.#renderParts(PART.tray);
     }
 
@@ -787,5 +991,100 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         await setFilterOn(filterId, !getActiveFilters().includes(filterId));
         this.#page = 0;
         this.#renderParts(PART.bar, PART.tray);
+    }
+
+    /**
+     * Saves a layout change, then applies it.
+     * @param {object} changes - Any of the layout's keys.
+     * @returns {Promise<void>}
+     */
+    async #changeLayout(changes) {
+        await updateLayout(changes);
+        // Tray tiles keep the tooltip HTML they were built with, theme classes included, until
+        // the tray's data is next built. A new theme or colour therefore rebuilds it (as a change
+        // of Foundry's interface theme does), so the tooltips change with the HUD.
+        if (THEME_KEYS.some((key) => Object.hasOwn(changes, key))) await this.refresh();
+        else this.applyLayout();
+    }
+
+    /**
+     * Opens the Layout panel, or closes it when it is open. It opens where a tray opens and
+     * takes the tray's place, so an open tray (pinned or not) closes.
+     * @this {FilrodenHud}
+     */
+    static #onToggleLayout() {
+        this.#layoutOpen = !this.#layoutOpen;
+        if (this.#layoutOpen) this.#resetTray();
+        this.#renderParts(PART.bar, PART.tray, PART.layout);
+    }
+
+    /**
+     * Collapses the HUD to its grip, portrait and Collapse button, or expands it again. The open
+     * tray (pinned or not) and the Layout panel close.
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onToggleCollapse() {
+        const collapsed = !getLayout().collapsed;
+        if (collapsed) {
+            this.#resetTray();
+            this.#layoutOpen = false;
+        }
+        game.tooltip?.deactivate();
+        await this.#changeLayout({ collapsed });
+    }
+
+    /**
+     * Pins the open tray, or unpins it. The choice is saved with the layout, so it applies to
+     * every tray and survives a reload.
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onTogglePin() {
+        await updateLayout({ pinned: !getLayout().pinned });
+        this.#renderParts(PART.tray);
+    }
+
+    /**
+     * Sets a layout choice from one of the Layout panel's segmented controls: orientation,
+     * alignment or tray columns. New columns change what a page holds, so the tray's pages go
+     * back to the first.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The segment, whose data-key and data-value name the choice.
+     * @returns {Promise<void>}
+     */
+    static async #onSetLayout(_event, target) {
+        const { key, value } = target.dataset;
+        const read = LAYOUT_CHOICE[key];
+        if (!read) return;
+        if (key === "columns") {
+            this.#page = 0;
+            this.#sectionPages = {};
+        }
+        await this.#changeLayout({ [key]: read(value) });
+    }
+
+    /**
+     * Turns a part of the bar on or off (a Layout panel toggle).
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The toggle, whose data-component names the part.
+     * @returns {Promise<void>}
+     */
+    static async #onToggleComponent(_event, target) {
+        const id = target.dataset.component;
+        const components = getLayout().components;
+        if (!(id in components)) return;
+        await this.#changeLayout({ components: { [id]: !components[id] } });
+    }
+
+    /**
+     * Moves the HUD back to its default place (the Layout panel's Reset position).
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onResetPosition() {
+        await this.resetPosition();
     }
 }
