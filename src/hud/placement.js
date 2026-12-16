@@ -15,7 +15,7 @@
  * { width, height }.
  */
 
-import { ALIGNMENT, ORIENTATION } from "../constants.js";
+import { ALIGNMENT, ORIENTATION, TOOLTIP_DIRECTION } from "../constants.js";
 
 /** How far along the HUD's width the anchor sits, for each alignment. */
 const ALIGNMENT_FRACTION = Object.freeze({
@@ -236,4 +236,19 @@ export function anchorForPanelBox({ box, viewport }) {
 export function defaultPanelBox({ size, viewport, sidebarLeft, top, gap, margin }) {
     const right = Number.isFinite(sidebarLeft) && sidebarLeft > 0 ? sidebarLeft - gap : viewport.width - margin;
     return clampBox({ left: right - size.width, top }, size, viewport, margin);
+}
+
+/**
+ * The side of an element its tooltip opens on: the side with more room, so Foundry never has to
+ * push a tall tooltip back over the element to keep it on screen. Along the bar of a vertical HUD
+ * the tooltip opens to the side away from the nearer screen edge; everywhere else, above or below.
+ * @param {object} args
+ * @param {{top: number, bottom: number, left: number, right: number}} args.rect - The element's box.
+ * @param {{width: number, height: number}} args.viewport
+ * @param {boolean} args.sideways - Whether the tooltip opens to the side.
+ * @returns {string} A TOOLTIP_DIRECTION value.
+ */
+export function tooltipDirection({ rect, viewport, sideways }) {
+    if (sideways) return rect.left > viewport.width - rect.right ? TOOLTIP_DIRECTION.left : TOOLTIP_DIRECTION.right;
+    return rect.top > viewport.height - rect.bottom ? TOOLTIP_DIRECTION.up : TOOLTIP_DIRECTION.down;
 }

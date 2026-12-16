@@ -203,6 +203,9 @@ export const FIT_ORDER = Object.freeze(["utilities", "quick", "portraitStats"]);
  */
 export const DETAILS = Object.freeze({ hoverDelayMs: 250, topRem: 1, sidebarGapRem: 0.75 });
 
+/** The Layout panel's choices for the Details panel (saved as `layout.details.open`). */
+export const DETAILS_VISIBILITY = Object.freeze({ hidden: "hidden", shown: "shown" });
+
 /** The data type a dragged tile carries, so only the HUD's own drop target accepts it. */
 export const DRAG_TYPE = "application/x-filroden-hud-rmu-tile";
 
@@ -261,6 +264,14 @@ export const HUE = Object.freeze({
 
 /** CSS class added to every tooltip the HUD shows, so the module's styles reach only those. */
 export const TOOLTIP_CLASS = "fhud-rmu-tooltip";
+
+/** The sides Foundry's tooltip can open on (its `data-tooltip-direction` values). */
+export const TOOLTIP_DIRECTION = Object.freeze({
+    up: "UP",
+    down: "DOWN",
+    left: "LEFT",
+    right: "RIGHT",
+});
 
 /** Keys of this module's settings and settings menus. */
 export const SETTING = Object.freeze({

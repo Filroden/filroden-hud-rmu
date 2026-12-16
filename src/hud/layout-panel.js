@@ -1,14 +1,14 @@
 /**
  * The HUD's layout choices as the HUD draws them: which parts of the bar show (from the
- * components the user turned on and whether the HUD is collapsed), the bar's Layout, Details and
- * Collapse buttons, and the Layout panel, where the user makes every layout choice.
+ * components the user turned on and whether the HUD is collapsed), the bar's Layout and Collapse
+ * buttons, and the Layout panel, where the user makes every layout choice.
  *
  * Everything here is a pure function of the layout object (see settings.js) and the language
  * files: the HUD applies each change itself, so the same view models can be checked outside
  * Foundry.
  */
 
-import { ALIGNMENT, COMPONENT, CONDITION_DISPLAY, HUE, I18N_PREFIX, ORIENTATION, SCALE, THEME_CHOICE, TRAY_COLUMN_CHOICES } from "../constants.js";
+import { ALIGNMENT, COMPONENT, CONDITION_DISPLAY, DETAILS_VISIBILITY, HUE, I18N_PREFIX, ORIENTATION, SCALE, THEME_CHOICE, TRAY_COLUMN_CHOICES } from "../constants.js";
 import { buildTooltip } from "../format.js";
 
 /** Scale values are fractions; the slider and its label work in whole percent. */
@@ -25,7 +25,7 @@ const PERCENT = 100;
  * @param {object} layout - From getLayout.
  * @returns {{portrait: boolean, portraitImage: boolean, portraitInfo: boolean,
  *   portraitStats: boolean, actions: boolean, quick: boolean, turn: boolean, utilities: boolean,
- *   layoutButton: boolean, detailsButton: boolean}}
+ *   layoutButton: boolean}}
  */
 export function barParts(layout) {
     const { components, collapsed } = layout;
@@ -42,7 +42,6 @@ export function barParts(layout) {
         turn: components.turn && expanded,
         utilities: components.utilities && expanded,
         layoutButton: expanded,
-        detailsButton: expanded,
     };
 }
 
@@ -56,26 +55,10 @@ function text(key) {
 }
 
 /**
- * The bar's Details button, which opens and closes the Details panel (lit while it is open), or
- * null while the HUD is collapsed.
- * @param {object} layout - From getLayout.
- * @returns {{label: string, active: boolean, tooltip: string}|null}
- */
-function detailsControl(layout) {
-    if (!barParts(layout).detailsButton) return null;
-    const open = layout.details.open;
-    return {
-        label: text("Controls.Details"),
-        active: open,
-        tooltip: buildTooltip({ title: text("Controls.Details"), subtitle: text(open ? "Controls.DetailsHideHint" : "Controls.DetailsHint") }),
-    };
-}
-
-/**
- * The bar's controls: Layout and Details (both hidden while collapsed) and Collapse or Expand.
+ * The bar's controls: Layout (hidden while collapsed) and Collapse or Expand.
  * @param {object} layout - From getLayout.
  * @param {boolean} layoutOpen - Whether the Layout panel is open.
- * @returns {{label: string, layout: object|null, details: object|null, collapse: object}}
+ * @returns {{layout: object|null, collapse: object}}
  */
 export function buildControls(layout, layoutOpen) {
     const collapseKey = layout.collapsed ? "Expand" : "Collapse";
@@ -88,7 +71,6 @@ export function buildControls(layout, layoutOpen) {
                 tooltip: buildTooltip({ title: text("Controls.Layout"), subtitle: text("Controls.LayoutHint") }),
             }
             : null,
-        details: detailsControl(layout),
         collapse: {
             label: text(`Controls.${collapseKey}`),
             icon: layout.collapsed ? "unfold-more" : "unfold-less",
@@ -191,8 +173,8 @@ export function rangeFill(value, min, max) {
 }
 
 /**
- * The Layout panel: orientation, alignment, components, tray columns, scale, theme, colour,
- * condition icons and Reset position. Components the HUD hides because the bar does not fit the
+ * The Layout panel: orientation, alignment, components, the Details panel (hidden or shown),
+ * tray columns, scale, theme, colour, condition icons and Reset position. Components the HUD hides because the bar does not fit the
  * screen are marked, and a note names them, so a part that vanished does not look broken.
  * @param {object} layout - From getLayout.
  * @param {string} conditionDisplay - The Condition icons choice (CONDITION_DISPLAY).
@@ -205,6 +187,7 @@ export function buildLayoutPanel(layout, conditionDisplay, fitHidden = []) {
         orientation: segmented("orientation", Object.values(ORIENTATION), layout.orientation, (value) => text(`Layout.Orientation.${value}`)),
         alignment: segmented("alignment", Object.values(ALIGNMENT), layout.alignment, (value) => text(`Layout.Alignment.${value}`)),
         components: { label: text("Layout.Components.Name"), toggles: componentToggles(layout.components, fitHidden), fitNote: fitNote(fitHidden) },
+        details: segmented("details", Object.values(DETAILS_VISIBILITY), layout.details.open ? DETAILS_VISIBILITY.shown : DETAILS_VISIBILITY.hidden, (value) => text(`Layout.Details.${value}`)),
         columns: segmented("columns", TRAY_COLUMN_CHOICES, layout.columns, (value) => String(value)),
         scale: scaleSlider(layout.scale),
         theme: segmented("theme", Object.values(THEME_CHOICE), layout.theme, (value) => text(`Layout.Theme.${value}`)),

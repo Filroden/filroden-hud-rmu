@@ -32,7 +32,10 @@
                 </div>
                 {{#if components.fitNote}}<p class="fhud-rmu-fit-note">{{components.fitNote}}</p>{{/if}}
             </div>
-            {{> segmented columns}}
+            <div class="fhud-rmu-layout-pair">
+                {{> segmented columns}}
+                {{> segmented details}}
+            </div>
             <div class="fhud-rmu-layout-section">
                 {{> "modules/filroden-hud-rmu/templates/parts/range.hbs" scale}}
             </div>

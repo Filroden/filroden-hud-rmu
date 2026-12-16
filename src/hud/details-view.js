@@ -16,7 +16,7 @@ function localize(key) {
 }
 
 /**
- * The panel's view model: its head (grip and title), then either the prompt (nothing shown yet)
+ * The panel's view model: its head (grip, title and close button), then either the prompt (nothing shown yet)
  * or the name, subtitle and description of what is shown ("No description." when it has none).
  * @param {object} args
  * @param {{title: string, subtitle: string, html: string}|null} args.shown - What the panel
@@ -32,6 +32,8 @@ export function buildDetailsView({ shown, themeClasses }) {
         title: localize("Details.Title"),
         gripLabel,
         gripTooltip: buildTooltip({ title: gripLabel }),
+        closeLabel: localize("Details.Close"),
+        closeTooltip: buildTooltip({ title: localize("Details.Close"), subtitle: localize("Details.CloseHint") }),
         prompt: shown ? "" : localize("Details.Empty"),
         name: shown?.title ?? "",
         subtitle: shown?.subtitle ?? "",

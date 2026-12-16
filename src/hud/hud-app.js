@@ -15,11 +15,12 @@
  * scaled, so its scale slider keeps its size while it is dragged.
  *
  * The Details panel (details-panel.js) is an application of its own, placed apart from the bar.
- * The HUD opens and closes it with itself while the user has it turned on, gives it the HUD's
- * look and scale, and tells it which tile the pointer rests on.
+ * The user turns it on in the Layout panel and off there or with the panel's own close button.
+ * While it is on, the HUD opens and closes it with itself, gives it the HUD's look and scale, and
+ * tells it which tile the pointer rests on.
  */
 
-import { DETAILS, FIT_ORDER, HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
+import { DETAILS, DETAILS_VISIBILITY, FIT_ORDER, HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
@@ -31,7 +32,7 @@ import { addQuick, buildQuickView, canBeQuick, isQuickFull, moveQuick, moveQuick
 import { bindQuickDrag } from "./quick-drag.js";
 import { fitBarParts } from "./fit.js";
 import { barParts, buildControls, buildLayoutPanel, rangeFill, scaleText } from "./layout-panel.js";
-import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, trayBox } from "./placement.js";
+import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, tooltipDirection, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
 import { buildRail, buildTrayData, buildTrayView, findGroup, findTile, trayHasTiles } from "./trays.js";
@@ -89,6 +90,7 @@ const LAYOUT_CHOICE = Object.freeze({
     theme: String,
     hue: String,
     columns: Number,
+    details: (value) => ({ open: value === DETAILS_VISIBILITY.shown }),
 });
 
 /** The main mouse button, the only one that drags the HUD. */
@@ -226,7 +228,6 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             toggleComponent: FilrodenHud.#onToggleComponent,
             resetPosition: FilrodenHud.#onResetPosition,
             useUtility: FilrodenHud.#onUseUtility,
-            toggleDetails: FilrodenHud.#onToggleDetails,
         },
     };
 
@@ -315,7 +316,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     #pulseStart = 0;
 
     /** The Details panel, opened and closed with the HUD while the user has it turned on. */
-    #details = new DetailsPanel();
+    #details = new DetailsPanel({ onDismiss: () => this.#dismissDetails() });
 
     /** The element the pointer rests on, waiting for the Details panel's delay, or null. */
     #hoverTarget = null;
@@ -568,9 +569,15 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             canDrag: (source) => canBeQuick(this.#tileOf(source)),
             onDrop: (data, index) => this.#dropQuickAction(data, index),
         });
-        this.element.addEventListener("pointerover", (event) => this.#onDetailsPointerOver(event));
+        this.element.addEventListener("pointerover", (event) => {
+            this.#aimTooltip(event);
+            this.#onDetailsPointerOver(event);
+        });
         this.element.addEventListener("pointerout", (event) => this.#onDetailsPointerOut(event));
-        this.element.addEventListener("focusin", (event) => this.#onDetailsFocus(event));
+        this.element.addEventListener("focusin", (event) => {
+            this.#aimTooltip(event);
+            this.#onDetailsFocus(event);
+        });
     }
 
     /** @override */
@@ -618,6 +625,19 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     #detailsTargetOf(event) {
         if (!this.#details.rendered) return null;
         return event.target?.closest?.(DETAILS_TARGET) ?? null;
+    }
+
+    /**
+     * Sets the side the tooltip of the element under the pointer (or focus) opens on, before
+     * Foundry shows it: the side with more room (see tooltipDirection). Left to Foundry, a tall
+     * tooltip on a low tile could open below it and be pushed back up over the tile.
+     * @param {Event} event
+     */
+    #aimTooltip(event) {
+        const target = event.target?.closest?.("[data-tooltip]");
+        if (!target) return;
+        const sideways = getLayout().orientation === ORIENTATION.vertical && Boolean(target.closest(".fhud-rmu-bar"));
+        target.dataset.tooltipDirection = tooltipDirection({ rect: target.getBoundingClientRect(), viewport: viewportSize(), sideways });
     }
 
     /**
@@ -1326,17 +1346,14 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Opens the Details panel, or closes it when it is open. The choice is saved with the layout,
-     * so it survives a reload. Closing it forgets what it showed.
-     * @this {FilrodenHud}
+     * The Details panel's close button: turns the panel off, as the Layout panel's Hidden does.
+     * The choice is saved with the layout, and the panel forgets what it showed.
      * @returns {Promise<void>}
      */
-    static async #onToggleDetails() {
-        const open = !getLayout().details.open;
-        if (!open) this.#details.clear();
+    async #dismissDetails() {
+        this.#details.clear();
         game.tooltip?.deactivate();
-        await updateLayout({ details: { open } });
-        this.#renderParts(PART.bar);
+        await this.#changeLayout({ details: { open: false } });
     }
 
     /**
@@ -1368,8 +1385,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /**
      * Sets a layout choice from one of the Layout panel's segmented controls: orientation,
-     * alignment or tray columns. New columns change what a page holds, so the tray's pages go
-     * back to the first.
+     * alignment, the Details panel, tray columns, theme or colour. New columns change what a page
+     * holds, so the tray's pages go back to the first; hiding the Details panel forgets what it
+     * showed.
      * @this {FilrodenHud}
      * @param {PointerEvent} _event
      * @param {HTMLElement} target - The segment, whose data-key and data-value name the choice.
@@ -1383,7 +1401,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             this.#page = 0;
             this.#sectionPages = {};
         }
-        await this.#changeLayout({ [key]: read(value) });
+        const change = read(value);
+        if (key === "details" && !change.open) this.#details.clear();
+        await this.#changeLayout({ [key]: change });
     }
 
     /**

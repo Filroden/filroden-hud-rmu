@@ -4,8 +4,9 @@
  * item, a spell list's notes). Tooltips keep the short facts beside the pointer; the panel shows
  * the name and the description only.
  *
- * The HUD creates the panel, opens and closes it with itself (and with its Details button), and
- * passes it the tile to show, its theme classes and its scale. The panel places itself: the user
+ * The HUD creates the panel, opens and closes it with itself (the user turns it on in the Layout
+ * panel), and passes it the tile to show, its theme classes and its scale. The panel's close
+ * button calls the HUD back (the `onDismiss` option), which turns it off. The panel places itself: the user
  * moves it by its own grip, and its place is saved with the layout (its top left corner as
  * fractions of the viewport; see placement.js). It has the HUD's look and is drawn at the HUD's
  * scale.
@@ -84,6 +85,9 @@ export class DetailsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
         tag: "section",
         classes: ["fhud-rmu", "fhud-rmu-details-app"],
         window: { frame: false, positioned: false },
+        actions: {
+            dismiss: DetailsPanel.#onDismiss,
+        },
     };
 
     /** @override */
@@ -174,6 +178,15 @@ export class DetailsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     async hide() {
         this.#closeWhenOpen = this.#opening;
         if (this.rendered) await this.close({ animate: false });
+    }
+
+    /**
+     * The close button: hands the choice to the HUD (the `onDismiss` option), which turns the
+     * panel off with the layout, so the Layout panel shows Hidden.
+     * @this {DetailsPanel}
+     */
+    static #onDismiss() {
+        this.options.onDismiss?.();
     }
 
     /** @override */

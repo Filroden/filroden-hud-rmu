@@ -1,6 +1,6 @@
 {{!--
-    The Details panel: a head with its own grip (drag to move the panel) and a title that says the
-    panel is the HUD's, then either a prompt (nothing shown yet) or the name and subtitle of the
+    The Details panel: a head with its own grip (drag to move the panel), a title that says the
+    panel is the HUD's and a close button (turns the panel off; Layout turns it on again), then either a prompt (nothing shown yet) or the name and subtitle of the
     tile the pointer rested on and its description, which scrolls on its own when it is long. The
     description is enriched HTML (paragraphs, links, inline rolls). The theme classes are set
     here, as on the HUD's own parts, so the panel follows the HUD's Theme and Colour.
@@ -12,6 +12,9 @@
         </div>
         <span class="fhud-rmu-icon article" aria-hidden="true"></span>
         <span class="fhud-rmu-details-title">{{title}}</span>
+        <button type="button" class="fhud-rmu-button fhud-rmu-small fhud-rmu-details-close" data-action="dismiss" aria-label="{{closeLabel}}" data-tooltip="{{closeTooltip}}" data-tooltip-class="{{tooltipClass}}">
+            <span class="fhud-rmu-icon close" aria-hidden="true"></span>
+        </button>
     </div>
     {{#if prompt}}
         <div class="fhud-rmu-details-prompt">{{prompt}}</div>

@@ -114,6 +114,11 @@
     mask-image: url("../assets/icons/article.svg");
 }
 
+.fhud-rmu-icon.close {
+    -webkit-mask-image: url("../assets/icons/close.svg");
+    mask-image: url("../assets/icons/close.svg");
+}
+
 .fhud-rmu-icon.bolt {
     -webkit-mask-image: url("../assets/icons/bolt.svg");
     mask-image: url("../assets/icons/bolt.svg");
@@ -970,10 +975,8 @@
 
 /* ===================================================================
    --- CONTROLS ---
-   Layout, Details and Collapse, always at the end of the bar. In a
-   horizontal HUD, Layout and Details share the top row and Collapse sits
-   under them, so the bar keeps its height; in a vertical HUD all three
-   sit side by side.
+   Layout and Collapse, always at the end of the bar: stacked in a
+   horizontal HUD, side by side in a vertical one.
 =================================================================== */
 
 .fhud-rmu .fhud-rmu-controls {
@@ -982,19 +985,8 @@
 }
 
 .fhud-rmu.horizontal .fhud-rmu-controls {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    align-content: center;
-    justify-items: center;
-}
-
-.fhud-rmu.horizontal .fhud-rmu-controls [data-action="toggleCollapse"] {
-    grid-column: 1 / -1;
-}
-
-/* Collapsed, only Collapse is left: one column. */
-.fhud-rmu.horizontal.collapsed .fhud-rmu-controls {
-    grid-template-columns: auto;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .fhud-rmu.vertical .fhud-rmu-controls {
@@ -1509,6 +1501,13 @@
     padding: var(--fhud-rmu-size-6);
 }
 
+/* Two short choices side by side (Tray columns and Details panel), so the panel stays short. */
+.fhud-rmu-layout-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--fhud-rmu-size-6);
+}
+
 /* Segmented controls: one chosen value in a row of quiet buttons. */
 .fhud-rmu-segmented {
     display: flex;
@@ -1878,6 +1877,10 @@
 .fhud-rmu-details-head > .fhud-rmu-icon.article {
     width: 1rem;
     height: 1rem;
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-details-close {
+    margin-inline-start: auto;
 }
 
 .fhud-rmu-details-title {

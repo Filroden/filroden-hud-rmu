@@ -1,17 +1,11 @@
 {{!--
-    The bar's controls, always at its end: Layout (opens the Layout panel), Details (opens and
-    closes the Details panel), both hidden while the HUD is collapsed, and Collapse, which
-    becomes Expand while collapsed.
+    The bar's controls, always at its end: Layout (opens the Layout panel; hidden while the HUD
+    is collapsed) and Collapse, which becomes Expand while collapsed.
 --}}
 <div class="fhud-rmu-module fhud-rmu-controls" role="toolbar" aria-label="{{controls.label}}">
     {{#with controls.layout}}
         <button type="button" class="fhud-rmu-button fhud-rmu-control{{#if active}} active{{/if}}" data-action="toggleLayout" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{label}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
             <span class="fhud-rmu-icon tune" aria-hidden="true"></span>
-        </button>
-    {{/with}}
-    {{#with controls.details}}
-        <button type="button" class="fhud-rmu-button fhud-rmu-control{{#if active}} active{{/if}}" data-action="toggleDetails" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{label}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
-            <span class="fhud-rmu-icon article" aria-hidden="true"></span>
         </button>
     {{/with}}
     {{#with controls.collapse}}
