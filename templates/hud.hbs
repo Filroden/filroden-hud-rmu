@@ -1,6 +1,7 @@
 {{!--
-    The HUD's bar: the grip, the portrait, the Actions rail, the turn button and the controls
-    (Layout and Collapse), as one row (horizontal) or one column (vertical). Which parts show
+    The HUD's bar: the grip, the portrait, the Actions rail, the quick actions, the turn button,
+    the utilities and the controls (Layout and Collapse), as one row (horizontal) or one column
+    (vertical). Which parts show
     follows the user's components and whether the HUD is collapsed (parts); the grip and the
     controls always show. The theme classes are set here, on the part's own element, so the
     HUD's colours follow the user's Theme and Colour choices (Foundry's interface theme by
@@ -20,9 +21,19 @@
             {{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}
         {{/if}}
     {{/if}}
+    {{#if parts.quick}}
+        {{#if quick}}
+            {{> "modules/filroden-hud-rmu/templates/parts/quick.hbs"}}
+        {{/if}}
+    {{/if}}
     {{#if parts.turn}}
         {{#if turn}}
             {{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}
+        {{/if}}
+    {{/if}}
+    {{#if parts.utilities}}
+        {{#if utilities.length}}
+            {{> "modules/filroden-hud-rmu/templates/parts/utilities.hbs"}}
         {{/if}}
     {{/if}}
     {{> "modules/filroden-hud-rmu/templates/parts/controls.hbs"}}

@@ -8,7 +8,7 @@
  * roll it offers is for one token.
  */
 
-import { SUPPORTED_ACTOR_TYPES } from "../constants.js";
+import { MODULE_ID, QUICK, SUPPORTED_ACTOR_TYPES } from "../constants.js";
 
 /**
  * Whether the HUD can show a token: it has an actor of a supported type that the user owns.
@@ -111,6 +111,7 @@ function registerCombatHooks(hud) {
  * @param {Function} hud.scheduleBarRefresh - The HUD's debounced bar-only refresh.
  * @param {Function} hud.isShowingActor - Whether an actor is the one the HUD shows.
  * @param {Function} hud.isShowingToken - Whether a token document is the one the HUD shows.
+ * @param {Function} hud.onQuickActionsChanged - Draws the user's changed quick actions again.
  */
 export function registerRefreshHooks(hud) {
     const refresh = () => hud.scheduleRefresh();
@@ -131,7 +132,9 @@ export function registerRefreshHooks(hud) {
         if (tokenDocument.actorId && tokenDocument.actorId === game.user.character?.id) refresh();
     });
     Hooks.on("updateUser", (user, changes) => {
-        if (user.isSelf && "character" in changes) refresh();
+        if (!user.isSelf) return;
+        if ("character" in changes) refresh();
+        else if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${QUICK.flag}`)) hud.onQuickActionsChanged();
     });
     registerCombatHooks(hud);
 }

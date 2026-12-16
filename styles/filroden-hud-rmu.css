@@ -109,6 +109,36 @@
     mask-image: url("../assets/icons/keep.svg");
 }
 
+.fhud-rmu-icon.bolt {
+    -webkit-mask-image: url("../assets/icons/bolt.svg");
+    mask-image: url("../assets/icons/bolt.svg");
+}
+
+.fhud-rmu-icon.domino-mask {
+    -webkit-mask-image: url("../assets/icons/domino_mask.svg");
+    mask-image: url("../assets/icons/domino_mask.svg");
+}
+
+.fhud-rmu-icon.footprint {
+    -webkit-mask-image: url("../assets/icons/footprint.svg");
+    mask-image: url("../assets/icons/footprint.svg");
+}
+
+.fhud-rmu-icon.adjust {
+    -webkit-mask-image: url("../assets/icons/adjust.svg");
+    mask-image: url("../assets/icons/adjust.svg");
+}
+
+.fhud-rmu-icon.family-group {
+    -webkit-mask-image: url("../assets/icons/family_group.svg");
+    mask-image: url("../assets/icons/family_group.svg");
+}
+
+.fhud-rmu-icon.file-export {
+    -webkit-mask-image: url("../assets/icons/file_export.svg");
+    mask-image: url("../assets/icons/file_export.svg");
+}
+
 .fhud-rmu-icon.chevron-left {
     -webkit-mask-image: url("../assets/icons/chevron_left.svg");
     mask-image: url("../assets/icons/chevron_left.svg");
@@ -781,6 +811,156 @@
     to {
         box-shadow: 0 0 0 1px var(--fhud-rmu-neutral-999), 0 0 0 10px transparent, 0 0 14px 4px transparent;
     }
+}
+
+/* ===================================================================
+   --- QUICK ACTIONS ---
+   The user's own tiles in the bar, between the Actions rail and the
+   turn button: a grid filled down each column, then across (two
+   columns, three past four actions); one full-width column in a
+   vertical HUD, mirrored when the HUD is right-aligned. Also where a
+   dragged tile is dropped, with a line marking where it will land.
+=================================================================== */
+
+.fhud-rmu .fhud-rmu-quick {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--fhud-rmu-grid-rows, 1), auto);
+    gap: var(--fhud-rmu-size-2);
+    align-content: center;
+}
+
+.fhud-rmu.horizontal .fhud-rmu-quick {
+    grid-template-columns: repeat(var(--fhud-rmu-quick-columns, 2), minmax(7.5rem, 9.5rem));
+}
+
+.fhud-rmu.vertical .fhud-rmu-quick {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.fhud-rmu .fhud-rmu-quick.empty {
+    display: flex;
+}
+
+.fhud-rmu .fhud-rmu-quick .fhud-rmu-tile {
+    position: relative;
+    min-height: 1.75rem;
+}
+
+/* A right-aligned vertical HUD reads from its outer edge: name on the right, value on the left. */
+.fhud-rmu.vertical.align-right .fhud-rmu-quick .fhud-rmu-tile {
+    flex-direction: row-reverse;
+    text-align: end;
+}
+
+.fhud-rmu-quick-empty {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 12rem;
+    padding: 0.2rem 0.4rem;
+    font-size: var(--fhud-rmu-size-10);
+    line-height: var(--fhud-rmu-line-height-body);
+    color: var(--fhud-rmu-text-muted);
+    border: 1px dashed var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-small);
+}
+
+.fhud-rmu.vertical .fhud-rmu-quick-empty {
+    max-width: none;
+}
+
+.fhud-rmu-quick-empty .fhud-rmu-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--fhud-rmu-accent-main);
+}
+
+/* A quick action the actor no longer has: kept so it can be removed, but struck through and inert. */
+.fhud-rmu .fhud-rmu-tile.missing {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.fhud-rmu .fhud-rmu-tile.missing .fhud-rmu-tile-name {
+    text-decoration: line-through;
+}
+
+.fhud-rmu .fhud-rmu-tile.missing:hover {
+    background: var(--fhud-rmu-bg-base);
+    border-color: var(--fhud-rmu-border-subtle);
+}
+
+/* The bolt on a tray tile that is also a quick action. */
+.fhud-rmu-tile .fhud-rmu-mark.quick {
+    color: var(--fhud-rmu-accent-main);
+}
+
+/* Drop marks: the group lit while a tile is over it, and a line where the tile will go. */
+.fhud-rmu .fhud-rmu-quick.drop-ready {
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-quick .fhud-rmu-tile.drop-before::before,
+.fhud-rmu .fhud-rmu-quick .fhud-rmu-tile.drop-after::after {
+    position: absolute;
+    inset-inline: 0;
+    height: 2px;
+    content: "";
+    background: var(--fhud-rmu-accent-main);
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+.fhud-rmu .fhud-rmu-quick .fhud-rmu-tile.drop-before::before {
+    top: -3px;
+}
+
+.fhud-rmu .fhud-rmu-quick .fhud-rmu-tile.drop-after::after {
+    bottom: -3px;
+}
+
+.fhud-rmu .fhud-rmu-quick.drop-end .fhud-rmu-quick-empty {
+    color: var(--fhud-rmu-text-primary);
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+/* ===================================================================
+   --- UTILITIES ---
+   Small buttons for the companion modules, after the turn button: two
+   rows in a horizontal HUD, filled down then across; one row in a
+   vertical one. A toggle is lit while on; a greyed button explains
+   itself in its tooltip.
+=================================================================== */
+
+.fhud-rmu.horizontal .fhud-rmu-utilities {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    align-content: center;
+    gap: 0.15rem;
+}
+
+.fhud-rmu.vertical .fhud-rmu-utilities {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-around;
+}
+
+.fhud-rmu .fhud-rmu-utility .fhud-rmu-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-small.fhud-rmu-utility {
+    min-width: 1.7rem;
+    min-height: 1.7rem;
+}
+
+.fhud-rmu .fhud-rmu-utility.missing {
+    cursor: help;
+    opacity: 0.4;
 }
 
 /* ===================================================================

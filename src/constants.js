@@ -29,6 +29,8 @@ export const TEMPLATE = Object.freeze({
     controls: `${TEMPLATE_ROOT}/parts/controls.hbs`,
     layout: `${TEMPLATE_ROOT}/parts/layout-panel.hbs`,
     range: `${TEMPLATE_ROOT}/parts/range.hbs`,
+    quick: `${TEMPLATE_ROOT}/parts/quick.hbs`,
+    utilities: `${TEMPLATE_ROOT}/parts/utilities.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -164,16 +166,41 @@ export const SCALE = Object.freeze({ min: 0.7, max: 1.5, step: 0.05, default: 1 
 /**
  * The parts of the bar the user can turn on and off in the Layout panel, in the panel's order.
  * The grip and the Layout and Collapse buttons are always shown, so the HUD can always be moved
- * and its layout changed back. Quick actions and Utilities are kept with the layout but are not
- * offered in the panel until they exist (offered: false).
+ * and its layout changed back. A component kept with the layout but not yet offered in the
+ * panel would carry offered: false.
  */
 export const COMPONENT = Object.freeze({
     portraitImage: { id: "portraitImage", offered: true },
     portraitInfo: { id: "portraitInfo", offered: true },
     actions: { id: "actions", offered: true },
-    quick: { id: "quick", offered: false },
+    quick: { id: "quick", offered: true },
     turn: { id: "turn", offered: true },
-    utilities: { id: "utilities", offered: false },
+    utilities: { id: "utilities", offered: true },
+});
+
+/**
+ * Quick actions: the most a user keeps for one actor, and the columns of the bar's group in a
+ * horizontal HUD (two columns below threeColumnsFrom actions, three from there). A vertical
+ * HUD always shows one column.
+ */
+export const QUICK = Object.freeze({ limit: 9, threeColumnsFrom: 5, flag: "quickActions" });
+
+/** The data type a dragged tile carries, so only the HUD's own drop target accepts it. */
+export const DRAG_TYPE = "application/x-filroden-hud-rmu-tile";
+
+/**
+ * The companion modules the Utilities group offers, in the group's order.
+ *   module: the module's id; icon: its icon class; kind: "toggle" (lit while on) or "open";
+ *   setting: for a toggle, the module's own client setting that holds its state (used when
+ *   the module has no API); gmOnly: shown to GMs only unless the module's API says otherwise;
+ *   needsApi: the module has no entry point without its API (older versions are greyed).
+ */
+export const UTILITY = Object.freeze({
+    visage: { id: "visage", module: "visage", icon: "domino-mask", kind: "open" },
+    movement: { id: "movement", module: "rmu-movement-range-finder", icon: "footprint", kind: "toggle", setting: "enabled" },
+    zones: { id: "zones", module: "rmu-combat-zones", icon: "adjust", kind: "toggle", setting: "showZones" },
+    complementary: { id: "complementary", module: "rmu-complementary-skills", icon: "family-group", kind: "open", gmOnly: true },
+    exporter: { id: "exporter", module: "rmu-character-sheet-exporter", icon: "file-export", kind: "open", needsApi: true },
 });
 
 /** The HUD's orientations. */

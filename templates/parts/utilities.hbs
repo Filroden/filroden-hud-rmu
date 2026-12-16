@@ -1,0 +1,13 @@
+{{!--
+    The Utilities group: a small button for each companion module the user can use. A toggle is
+    lit while its module's feature is on; a greyed button (missing) explains in its tooltip why it
+    does not work (not installed, not active, or an update needed), and says so again when
+    clicked. Two rows in a horizontal HUD, filled down then across; one row in a vertical HUD.
+--}}
+<div class="fhud-rmu-module fhud-rmu-utilities" role="toolbar" aria-label="{{labels.utilities}}">
+    {{#each utilities}}
+        <button type="button" class="fhud-rmu-button fhud-rmu-small fhud-rmu-utility{{#if on}} on{{/if}}{{#if missing}} missing{{/if}}" data-action="useUtility" data-utility="{{id}}"{{#if toggle}} aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{/if}}{{#if missing}} aria-disabled="true"{{/if}} aria-label="{{label}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+            <span class="fhud-rmu-icon {{icon}}" aria-hidden="true"></span>
+        </button>
+    {{/each}}
+</div>

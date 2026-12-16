@@ -1,16 +1,20 @@
 {{!--
-    One tile of a tray: its name, a detail line (shown when the tray has room for it), any marks
-    (an instantaneous or subconscious spell), its value and an optional second value (a spell's OB, a magic
-    item's charges). Clicking rolls or casts it; a tile made from one of the actor's items
-    (data-item-id) also has a right-click menu. Dimmed when it cannot be used as it is (off) or
-    has no ranks (unranked).
+    One tile of a tray, or of the bar's quick actions: its name, a detail line (shown when the
+    tray has room for it), any marks (an instantaneous or subconscious spell; the bolt of a tray
+    tile that is also a quick action), its value and an optional second value (a spell's OB, a
+    magic item's charges). Clicking rolls or casts it; right-click opens its menu (quick actions,
+    and Equip or Open Item for a tile made from one of the actor's items, data-item-id). A tile
+    can be dragged into the bar's quick actions. Dimmed when it cannot be used as it is (off),
+    has no ranks (unranked), or is a quick action the actor no longer has (missing). The tray
+    the tile comes from is the tile's own (a quick action's) or the open tray's.
 --}}
-<button type="button" class="fhud-rmu-tile{{#if off}} off{{/if}}{{#if unranked}} unranked{{/if}}" data-action="useTile" data-tile-id="{{id}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}} aria-label="{{name}} {{value}}{{#if second}} {{second}}{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+<button type="button" class="fhud-rmu-tile{{#if off}} off{{/if}}{{#if unranked}} unranked{{/if}}{{#if missing}} missing{{/if}}" data-action="useTile" data-tile-id="{{id}}" data-tray-id="{{#if trayId}}{{trayId}}{{else}}{{@root.tray.id}}{{/if}}"{{#if inBar}} data-quick-index="{{quickIndex}}"{{/if}}{{#if itemId}} data-item-id="{{itemId}}"{{/if}}{{#if missing}} aria-disabled="true"{{else}} draggable="true"{{/if}} aria-label="{{name}} {{value}}{{#if second}} {{second}}{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
     <span class="fhud-rmu-tile-text">
         <span class="fhud-rmu-tile-name">{{name}}</span>
         {{#if detail}}<span class="fhud-rmu-tile-detail">{{detail}}</span>{{/if}}
     </span>
     {{#each marks}}<span class="fhud-rmu-icon fhud-rmu-mark {{icon}}" role="img" aria-label="{{label}}"></span>{{/each}}
+    {{#unless inBar}}{{#if (lookup @root.quickIds id)}}<span class="fhud-rmu-icon fhud-rmu-mark quick bolt" role="img" aria-label="{{@root.labels.quickMark}}"></span>{{/if}}{{/unless}}
     <span class="fhud-rmu-tile-value">{{value}}</span>
     {{#if second}}<span class="fhud-rmu-tile-value second" aria-label="{{secondLabel}} {{second}}">{{second}}</span>{{/if}}
 </button>

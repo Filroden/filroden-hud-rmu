@@ -4,7 +4,8 @@
     which keeps the tray open after a roll), tabs to choose a group's tab (Spells list types),
     chips or a list picker to choose a group (Skills categories, spell lists), then sections of
     tiles with a pager when a section has more than one page (each section of a tray that shows
-    every section has its own). The tray has the user's number of columns (cols-1 to cols-3);
+    every section has its own). Tiles and a section's button can be dragged into the bar's quick
+    actions. The tray has the user's number of columns (cols-1 to cols-3);
     with one column, every tile shows its detail line. A section may carry one button in its title
     (a list's Spell Mastery), and a magic item's title has the item's right-click menu. Tiles
     fill each section down, then across: the grid's row count is worked out per section, so it
@@ -60,7 +61,7 @@
                 <div class="fhud-rmu-section-title"{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
                     <span class="fhud-rmu-section-name">{{name}}</span><span class="fhud-rmu-count">{{count}}</span>
                     {{#with action}}
-                        <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>
+                        <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" data-tray-id="{{@root.tray.id}}" draggable="true" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>
                     {{/with}}
                 </div>
                 <div class="fhud-rmu-grid{{#if showDetail}} details{{/if}}" style="--fhud-rmu-grid-rows: {{rows}}">

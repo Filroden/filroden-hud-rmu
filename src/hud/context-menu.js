@@ -1,8 +1,11 @@
 /**
- * The right-click menu on the HUD's tiles and section titles: Equip or Unequip, and Open Item,
- * for an element made from one of the actor's items (an attack tile with a weapon, a magic
- * item's section title in the Items tray). Elements without an item (skills, spells,
- * resistances, an unarmed strike) have no menu yet.
+ * The right-click menu on the HUD's tiles, a section's button (a list's Spell Mastery) and a
+ * magic item's section title:
+ *   - Add to quick actions, or Remove from quick actions (any tile that can be used);
+ *   - Move earlier and Move later (a quick action in the bar);
+ *   - Equip or Unequip, and Open Item, for an element made from one of the actor's items (an
+ *     attack tile with a weapon, a magic item's section title in the Items tray).
+ * An element with no entry that applies (an information-only tile) shows no menu.
  *
  * The menu is Foundry's own ContextMenu, so it behaves like every other right-click menu in
  * Foundry, but it takes the HUD's look: Foundry would theme it from its own application
@@ -14,8 +17,8 @@
 import { I18N_PREFIX } from "../constants.js";
 import { getActorItem, hasEquippedState, isItemEquipped, openItemSheet, toggleEquipped } from "../rmu/items.js";
 
-/** The elements that have a menu: tiles and section titles that carry the id of one of the actor's items. */
-const MENU_TILE_SELECTOR = ".fhud-rmu-tile[data-item-id], .fhud-rmu-section-title[data-item-id]";
+/** The elements that have a menu: tiles, a section's button, and section titles that carry the id of one of the actor's items. */
+const MENU_TILE_SELECTOR = ".fhud-rmu-tile[data-tile-id], .fhud-rmu-section-action[data-tile-id], .fhud-rmu-section-title[data-item-id]";
 
 /** Class on the menu's element that the module stylesheet styles. */
 const MENU_CLASS = "fhud-rmu-menu";
@@ -28,6 +31,10 @@ const MENU_ELEMENT_ID = "context-menu";
 
 /** Font Awesome icons of the menu entries (Foundry ships Font Awesome). */
 const MENU_ICON = Object.freeze({
+    addQuick: '<i class="fa-solid fa-bolt"></i>',
+    removeQuick: '<i class="fa-solid fa-xmark"></i>',
+    earlier: '<i class="fa-solid fa-arrow-up"></i>',
+    later: '<i class="fa-solid fa-arrow-down"></i>',
     equip: '<i class="fa-solid fa-hand-holding"></i>',
     unequip: '<i class="fa-solid fa-hand"></i>',
     openItem: '<i class="fa-solid fa-eye"></i>',
@@ -69,12 +76,55 @@ async function toggleTileItem(hud, target) {
 }
 
 /**
- * The menu's entries.
+ * The quick action entries: Add or Remove for any tile that can be a quick action, then Move
+ * earlier and Move later for a quick action in the bar (not at the start or end). Each reads
+ * the user's current list when the menu opens.
+ * @param {object} hud
+ * @returns {Array<object>}
+ */
+function quickEntries(hud) {
+    return [
+        {
+            label: `${I18N_PREFIX}.Menu.AddQuick`,
+            icon: MENU_ICON.addQuick,
+            visible: (target) => hud.quickMenuState(target).canAdd,
+            onClick: (_event, target) => hud.addQuickAction(target),
+        },
+        {
+            label: `${I18N_PREFIX}.Menu.RemoveQuick`,
+            icon: MENU_ICON.removeQuick,
+            visible: (target) => hud.quickMenuState(target).isQuick,
+            onClick: (_event, target) => hud.removeQuickAction(target),
+        },
+        {
+            label: `${I18N_PREFIX}.Menu.MoveEarlier`,
+            icon: MENU_ICON.earlier,
+            visible: (target) => {
+                const state = hud.quickMenuState(target);
+                return state.inBar && state.index > 0;
+            },
+            onClick: (_event, target) => hud.moveQuickAction(target, -1),
+        },
+        {
+            label: `${I18N_PREFIX}.Menu.MoveLater`,
+            icon: MENU_ICON.later,
+            visible: (target) => {
+                const state = hud.quickMenuState(target);
+                return state.inBar && state.isQuick && state.index < state.count - 1;
+            },
+            onClick: (_event, target) => hud.moveQuickAction(target, 1),
+        },
+    ];
+}
+
+/**
+ * The menu's entries: the quick action entries, then the item entries.
  * @param {object} hud
  * @returns {Array<object>}
  */
 function menuEntries(hud) {
     return [
+        ...quickEntries(hud),
         {
             label: `${I18N_PREFIX}.Menu.Equip`,
             icon: MENU_ICON.equip,

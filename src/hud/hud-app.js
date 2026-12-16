@@ -19,15 +19,18 @@ import { HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_C
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
-import { getActiveFilters, getConditionDisplay, getLayout, isHudEnabled, normalizeScale, setConditionDisplay, setFilterOn, updateLayout } from "../settings.js";
+import { getActiveFilters, getConditionDisplay, getLayout, getQuickActions, isHudEnabled, normalizeScale, quickActorKey, setConditionDisplay, setFilterOn, setQuickActions, updateLayout } from "../settings.js";
 import { openConditionsTab, useTile, useTurn } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
+import { addQuick, buildQuickView, canBeQuick, isQuickFull, moveQuick, moveQuickTo, normalizeQuickList, quickIdSet, quickIndex, removeQuick } from "./quick-actions.js";
+import { bindQuickDrag } from "./quick-drag.js";
 import { barParts, buildControls, buildLayoutPanel, rangeFill, scaleText } from "./layout-panel.js";
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
 import { buildRail, buildTrayData, buildTrayView, findTile, trayHasTiles } from "./trays.js";
 import { buildTurnButton } from "./turn.js";
+import { buildUtilities, useUtility } from "./utilities.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -150,6 +153,15 @@ function interfaceSchemeSetting() {
 }
 
 /**
+ * A localised text of the module's.
+ * @param {string} key - The key after the module's prefix.
+ * @returns {string}
+ */
+function localize(key) {
+    return game.i18n.localize(`${I18N_PREFIX}.${key}`);
+}
+
+/**
  * The colour scheme of Foundry's interface (the sidebar, hotbar and other on-screen controls),
  * which the HUD follows: the user's choice in Foundry's interface settings, then the theme class
  * Foundry gives the interface or page, then the browser's preference.
@@ -200,6 +212,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             setLayout: FilrodenHud.#onSetLayout,
             toggleComponent: FilrodenHud.#onToggleComponent,
             resetPosition: FilrodenHud.#onResetPosition,
+            useUtility: FilrodenHud.#onUseUtility,
         },
     };
 
@@ -365,6 +378,62 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
+     * Draws the bar (its quick actions) and the tray (its quick action marks) again after the
+     * user's quick actions change, from this computer or another.
+     */
+    onQuickActionsChanged() {
+        if (this.rendered && this.#token) this.#renderParts(PART.bar, PART.tray);
+    }
+
+    /**
+     * What a tile's right-click menu needs to know about quick actions: whether the tile can be
+     * one, whether it is one (and where), and whether the list is full.
+     * @param {HTMLElement} target - A tile, or a section's button.
+     * @returns {{canAdd: boolean, isQuick: boolean, inBar: boolean, index: number, count: number}}
+     */
+    quickMenuState(target) {
+        const list = this.#quickList();
+        const tileId = target?.dataset?.tileId ?? "";
+        const index = quickIndex(list, tileId);
+        return {
+            canAdd: index === -1 && canBeQuick(this.#tileOf(target)),
+            isQuick: index !== -1,
+            inBar: "quickIndex" in (target?.dataset ?? {}),
+            index,
+            count: list.length,
+        };
+    }
+
+    /**
+     * Adds a tile to the user's quick actions, at the end. A full list is left as it is, with a
+     * notice that says why.
+     * @param {HTMLElement} target - A tile, or a section's button.
+     * @returns {Promise<void>}
+     */
+    async addQuickAction(target) {
+        await this.#dropQuickAction({ trayId: target.dataset.trayId, tileId: target.dataset.tileId, fromQuick: false });
+    }
+
+    /**
+     * Removes a tile from the user's quick actions.
+     * @param {HTMLElement} target
+     * @returns {Promise<void>}
+     */
+    async removeQuickAction(target) {
+        await this.#saveQuick(removeQuick(this.#quickList(), target.dataset.tileId));
+    }
+
+    /**
+     * Moves a quick action one place earlier (step -1) or later (step 1).
+     * @param {HTMLElement} target
+     * @param {number} step
+     * @returns {Promise<void>}
+     */
+    async moveQuickAction(target, step) {
+        await this.#saveQuick(moveQuick(this.#quickList(), target.dataset.tileId, step));
+    }
+
+    /**
      * Closes the open tray, or the Layout panel, whichever is open (a pinned tray too).
      * @returns {boolean} True if either was open.
      */
@@ -426,6 +495,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         setTooltipTheme(themeClasses);
         const filters = getActiveFilters();
         const layout = getLayout();
+        const quickList = this.#quickList();
         return {
             ...context,
             parts: barParts(layout),
@@ -440,10 +510,17 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             portrait: this.#token ? buildPortrait(this.#token, getConditionDisplay()) : null,
             turn: this.#token ? buildTurnButton(this.#token, viewedCombat()) : null,
             rail: buildRail(this.#trayData, this.#openTray, filters),
+            quick: this.#token ? buildQuickView(quickList, this.#trayData, layout.orientation, { missing: localize("Quick.Missing") }) : null,
+            quickIds: quickIdSet(quickList),
+            utilities: buildUtilities(this.#token),
             tray: this.#trayView(filters, layout),
             labels: {
-                previousPage: game.i18n.localize(`${I18N_PREFIX}.Tray.PreviousPage`),
-                nextPage: game.i18n.localize(`${I18N_PREFIX}.Tray.NextPage`),
+                previousPage: localize("Tray.PreviousPage"),
+                nextPage: localize("Tray.NextPage"),
+                quick: localize("Quick.Label"),
+                quickEmpty: localize("Quick.Empty"),
+                quickMark: localize("Quick.Mark"),
+                utilities: localize("Utility.Label"),
             },
         };
     }
@@ -459,6 +536,10 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     async _onFirstRender(context, options) {
         await super._onFirstRender(context, options);
         createTileContextMenu(this, this.element);
+        bindQuickDrag(this.element, {
+            canDrag: (source) => canBeQuick(this.#tileOf(source)),
+            onDrop: (data, index) => this.#dropQuickAction(data, index),
+        });
     }
 
     /** @override */
@@ -503,6 +584,60 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         if (elapsed >= TURN_PULSE_MS) return;
         seal.style.animationDelay = `-${elapsed}ms`;
         seal.classList.add(TURN_START_CLASS);
+    }
+
+    /**
+     * The user's quick actions for the shown token's actor, cleaned.
+     * @returns {Array<{trayId: string, tileId: string, name: string}>}
+     */
+    #quickList() {
+        return normalizeQuickList(getQuickActions(quickActorKey(this.#token)));
+    }
+
+    /**
+     * Saves the user's quick actions for the shown token's actor. The user's update draws them
+     * again (onQuickActionsChanged), here and on the user's other computers.
+     * @param {Array<object>} list
+     * @returns {Promise<void>}
+     */
+    async #saveQuick(list) {
+        if (!this.#token) return;
+        await setQuickActions(quickActorKey(this.#token), list);
+    }
+
+    /**
+     * The tray tile an element stands for: a tile or a section's button, read by its tray (its
+     * own data-tray-id, which a quick action carries, or else the open tray) and tile id.
+     * @param {HTMLElement|null} element
+     * @returns {object|null}
+     */
+    #tileOf(element) {
+        const tileId = element?.dataset?.tileId;
+        if (!tileId) return null;
+        return findTile(this.#trayData, element.dataset.trayId || this.#openTray, tileId);
+    }
+
+    /**
+     * Drops a dragged tile into the quick actions at a position: a quick action moves there; a
+     * tray tile is added there, unless it is one already (then it moves) or the list is full
+     * (then a notice says so).
+     * @param {{trayId: string, tileId: string, fromQuick: boolean}} data
+     * @param {number} [index] - The position, from 0; the end when not given.
+     * @returns {Promise<void>}
+     */
+    async #dropQuickAction(data, index) {
+        const list = this.#quickList();
+        if (quickIndex(list, data.tileId) !== -1) {
+            if (Number.isInteger(index)) await this.#saveQuick(moveQuickTo(list, data.tileId, index));
+            return;
+        }
+        const tile = findTile(this.#trayData, data.trayId, data.tileId);
+        if (!canBeQuick(tile)) return;
+        if (isQuickFull(list)) {
+            ui.notifications.warn(game.i18n.format(`${I18N_PREFIX}.Quick.Full`, { limit: list.length }));
+            return;
+        }
+        await this.#saveQuick(addQuick(list, { trayId: data.trayId, tileId: tile.id, name: tile.name }, index));
     }
 
     /**
@@ -927,14 +1062,27 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
      * @param {HTMLElement} target - The tile, whose data-tile-id names it.
      */
     static #onUseTile(_event, target) {
-        const tile = findTile(this.#trayData, this.#openTray, target.dataset.tileId);
+        const tile = this.#tileOf(target);
         const token = this.#token;
         if (!tile || !token) return;
+        const fromBar = "quickIndex" in target.dataset;
         useTile(token, tile, () => {
             // The tile may be about to be removed with the tray, which would leave its tooltip showing.
             game.tooltip?.deactivate();
-            if (!getLayout().pinned) this.closeTray();
+            if (!fromBar && !getLayout().pinned) this.closeTray();
         });
+    }
+
+    /**
+     * Uses a Utilities button.
+     * @this {FilrodenHud}
+     * @param {PointerEvent} _event
+     * @param {HTMLElement} target - The button, whose data-utility names the utility.
+     * @returns {Promise<void>}
+     */
+    static async #onUseUtility(_event, target) {
+        game.tooltip?.deactivate();
+        await useUtility(target.dataset.utility, this.#token);
     }
 
     /**

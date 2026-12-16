@@ -8,6 +8,8 @@
  * holds every layout choice and a saved layout from an older version fills its missing choices
  * from the defaults. The HUD's own Layout panel changes it; Configure Settings keeps only Show
  * the HUD and Reset position, the way back if the HUD is ever out of reach.
+ *
+ * Quick actions are not a setting: they are kept in a flag on the user (see getQuickActions).
  */
 
 import {
@@ -20,6 +22,7 @@ import {
     KEYBINDING,
     MODULE_ID,
     ORIENTATION,
+    QUICK,
     SCALE,
     SETTING,
     THEME_CHOICE,
@@ -169,6 +172,43 @@ export function isHudEnabled() {
  */
 export async function setConditionDisplay(value) {
     await game.settings.set(MODULE_ID, SETTING.conditionIcons, choiceOr(value, CONDITION_DISPLAY, CONDITION_DISPLAY.token));
+}
+
+/**
+ * The key a token's quick actions are kept under: the id of the actor the token was made from.
+ * A linked token's actor is that actor; every unlinked token of a creature shares its base
+ * actor's id, so all of them share one list.
+ * @param {Token|null} token
+ * @returns {string|null}
+ */
+export function quickActorKey(token) {
+    return token?.document?.actorId ?? token?.actor?.id ?? null;
+}
+
+/**
+ * The user's stored quick actions for an actor, as saved (the HUD cleans them before use).
+ *
+ * They are kept in a flag on the user, keyed by actor: each user has their own, they follow the
+ * user to any computer, a player needs no right to change the actor, and nothing is added to the
+ * actor (or to its exports).
+ * @param {string|null} actorKey - From quickActorKey.
+ * @returns {*}
+ */
+export function getQuickActions(actorKey) {
+    if (!actorKey) return [];
+    return game.user?.getFlag(MODULE_ID, QUICK.flag)?.[actorKey] ?? [];
+}
+
+/**
+ * Saves the user's quick actions for an actor, leaving every other actor's list as it is. The
+ * user's update refreshes the HUD (see token-follow.js).
+ * @param {string|null} actorKey - From quickActorKey.
+ * @param {Array<{trayId: string, tileId: string, name: string}>} list
+ * @returns {Promise<void>}
+ */
+export async function setQuickActions(actorKey, list) {
+    if (!actorKey) return;
+    await game.user.update({ [`flags.${MODULE_ID}.${QUICK.flag}.${actorKey}`]: list });
 }
 
 /**
