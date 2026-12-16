@@ -15,10 +15,13 @@ jobs:
       MODULE_ZIP_NAME: ${{ github.event.repository.name }}.zip
 
     steps:
+      # The repo uses SHA-256 object names, which actions/checkout cannot fetch (it always
+      # creates a SHA-1 repo), so clone with git itself: a clone takes the server's format.
+      # A full clone also brings the tags the changelog step needs.
       - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        run: |
+          git clone --no-checkout "https://github.com/${{ github.repository }}.git" .
+          git checkout --detach "${{ github.sha }}"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
