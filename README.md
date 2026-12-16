@@ -20,6 +20,8 @@ Filroden's HUD for RMU is released under the [MIT Licence](LICENSE.md). It also 
 | Dependency | Folder | Licence file | Licence |
 | :--- | :--- | :--- | :--- |
 | [Google Material Design icons](https://fonts.google.com/icons) (the interface icons) | [`assets/icons/`](assets/icons/) | [`icons-licence.md`](assets/icons/icons-licence.md) | Apache 2.0 |
+| [Atkinson Hyperlegible](https://github.com/googlefonts/atkinson-hyperlegible) (the interface font; Latin and Latin Extended, weights 400 and 700, upright and italic) | [`assets/fonts/atkinson-hyperlegible/`](assets/fonts/atkinson-hyperlegible/) | [`OFL.txt`](assets/fonts/atkinson-hyperlegible/OFL.txt) | SIL Open Font License 1.1 |
+| [Sora](https://github.com/sora-xor/sora-font) (titles; Latin and Latin Extended, weights 400, 600 and 700) | [`assets/fonts/sora/`](assets/fonts/sora/) | [`OFL.txt`](assets/fonts/sora/OFL.txt) | SIL Open Font License 1.1 |
 
 ## Disclaimer and IP Notice
 

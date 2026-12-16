@@ -6,7 +6,7 @@
     "compatibility": { "minimum": "14", "verified": "14", "maximum": "14" },
     "authors": [{ "name": "Ken Dearman" }],
     "esmodules": ["main.js"],
-    "styles": ["styles/filroden-hud-rmu-theme.css", "styles/filroden-hud-rmu.css"],
+    "styles": ["styles/filroden-hud-rmu-fonts.css", "styles/filroden-hud-rmu-theme.css", "styles/filroden-hud-rmu.css"],
     "languages": [
         { "lang": "en", "name": "English", "path": "languages/en.json" },
         { "lang": "en-GB", "name": "English (UK)", "path": "languages/en-gb.json" }

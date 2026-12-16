@@ -1064,6 +1064,7 @@
 }
 
 .fhud-rmu-tray-title {
+    font-family: var(--fhud-rmu-font-display);
     font-size: var(--fhud-rmu-size-10);
     font-weight: 700;
     letter-spacing: var(--fhud-rmu-letter-spacing-wide);
@@ -1884,6 +1885,7 @@
 }
 
 .fhud-rmu-details-title {
+    font-family: var(--fhud-rmu-font-display);
     font-size: var(--fhud-rmu-size-10);
     font-weight: 700;
     letter-spacing: var(--fhud-rmu-letter-spacing-wide);
@@ -1905,7 +1907,7 @@
 .fhud-rmu .fhud-rmu-details-heading {
     margin: 0;
     padding: 0;
-    font-family: var(--fhud-rmu-font-family);
+    font-family: var(--fhud-rmu-font-display);
     font-size: var(--fhud-rmu-size-12);
     font-weight: 700;
     line-height: var(--fhud-rmu-line-height-heading);

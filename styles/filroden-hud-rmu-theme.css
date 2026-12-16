@@ -68,8 +68,9 @@
     --fhud-rmu-radius-medium: 6px;
     --fhud-rmu-radius-large: 12px;
 
-    /** Default fonts */
-    --fhud-rmu-font-family: "Roboto", "Segoe UI", "Tahoma", "Geneva", "Verdana", "sans-serif";
+    /** Fonts (faces in filroden-hud-rmu-fonts.css): the interface, and titles */
+    --fhud-rmu-font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --fhud-rmu-font-display: "Sora", "Atkinson Hyperlegible", system-ui, sans-serif;
 
     /** Font and spacing sizes */
     --fhud-rmu-size-1: 0.063rem;
