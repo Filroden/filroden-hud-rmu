@@ -12,7 +12,7 @@
         { "lang": "en-GB", "name": "English (UK)", "path": "languages/en-gb.json" }
     ],
     "relationships": {
-        "systems": [{ "id": "rmu", "type": "system", "compatibility": { "minimum": "1.5.0" } }]
+        "systems": [{ "id": "rmu", "type": "system", "compatibility": { "minimum": "1.5.19" } }]
     },
     "url": "https://github.com/Filroden/filroden-hud-rmu",
     "manifest": "https://github.com/Filroden/filroden-hud-rmu/releases/latest/download/module.json",
