@@ -120,3 +120,40 @@ export function withLazyTooltip(tile, build) {
     Object.defineProperty(tile, "tooltip", { enumerable: true, configurable: true, get: () => (html ??= build()) });
     return tile;
 }
+
+/**
+ * Gives a tile (or a tray group) details for the Details panel: its name, a subtitle, and its
+ * description, read only when the panel first asks for it and then kept until the tile is
+ * rebuilt. The details are built the first time they are read, like the tooltip, so a tray with
+ * thousands of spells builds only those the user rests the pointer on.
+ *
+ * The property is not enumerable, so it stays out of anything that copies or serialises a tile's
+ * own data, but it is still copied with the tile's property descriptors (as quick actions are).
+ * @param {object} target - A tile or a group.
+ * @param {() => {title: string, subtitle?: string, describe: () => (string|Promise<string>)}} build
+ *   Builds the details; describe returns the description as HTML, or "" when there is none.
+ * @returns {object} The same tile or group.
+ */
+export function withLazyDetails(target, build) {
+    let details = null;
+    const read = () => {
+        const built = build();
+        let description = null;
+        const describe = () => (description ??= Promise.resolve().then(built.describe).then((html) => html ?? "", () => ""));
+        return { title: built.title, subtitle: built.subtitle ?? "", describe };
+    };
+    Object.defineProperty(target, "details", { enumerable: false, configurable: true, get: () => (details ??= read()) });
+    return target;
+}
+
+/**
+ * Details for a tile that has no description (a resistance, an Endurance check): the panel shows
+ * its name and says there is none.
+ * @param {object} target
+ * @param {string} title
+ * @param {string} [subtitle]
+ * @returns {object} The same tile.
+ */
+export function withNoDescription(target, title, subtitle = "") {
+    return withLazyDetails(target, () => ({ title, subtitle, describe: () => "" }));
+}

@@ -1,5 +1,5 @@
 /**
- * Where the HUD and its open tray sit on screen.
+ * Where the HUD, its open tray and the Details panel sit on screen.
  *
  * The HUD's place is saved as an anchor: the point its aligned edge sits on, as fractions of the
  * viewport, so a resized window keeps the HUD in the same relative place. The HUD grows away
@@ -192,4 +192,48 @@ function besideHud(hudBox, hudSize, traySize, viewport, gap) {
     const left = onLeftHalf ? hudBox.left + hudSize.width + gap : hudBox.left - gap - traySize.width;
     const top = hudBox.top + (hudSize.height - traySize.height) * HALF;
     return { left, top };
+}
+
+/**
+ * Where the Details panel's box sits for its saved anchor (its top left corner, as fractions of
+ * the viewport), kept on screen at its size. The panel is placed on its own, not beside the HUD.
+ * @param {object} args
+ * @param {{x: number, y: number}} args.anchor - Fractions of the viewport.
+ * @param {{width: number, height: number}} args.size - The panel's size on screen (scaled).
+ * @param {{width: number, height: number}} args.viewport
+ * @param {number} args.margin - Space kept between the panel and the screen's edges.
+ * @returns {{left: number, top: number}}
+ */
+export function panelBoxForAnchor({ anchor, size, viewport, margin }) {
+    return clampBox({ left: anchor.x * viewport.width, top: anchor.y * viewport.height }, size, viewport, margin);
+}
+
+/**
+ * The anchor for a Details panel box, the reverse of panelBoxForAnchor: its top left corner as
+ * fractions of the viewport.
+ * @param {object} args
+ * @param {{left: number, top: number}} args.box
+ * @param {{width: number, height: number}} args.viewport
+ * @returns {{x: number, y: number}}
+ */
+export function anchorForPanelBox({ box, viewport }) {
+    return { x: box.left / viewport.width, y: box.top / viewport.height };
+}
+
+/**
+ * The Details panel's first place, before the user moves it: near the top of the screen, just
+ * left of Foundry's sidebar (or of the screen's right edge when there is no sidebar), kept on
+ * screen. It is worked out at each placement, so it follows the sidebar as it opens and closes.
+ * @param {object} args
+ * @param {{width: number, height: number}} args.size - The panel's size on screen (scaled).
+ * @param {{width: number, height: number}} args.viewport
+ * @param {number|null} args.sidebarLeft - The left edge of Foundry's sidebar, in pixels, if it is shown.
+ * @param {number} args.top - Distance from the top of the screen.
+ * @param {number} args.gap - Space between the panel and the sidebar.
+ * @param {number} args.margin - Space kept between the panel and the screen's edges.
+ * @returns {{left: number, top: number}}
+ */
+export function defaultPanelBox({ size, viewport, sidebarLeft, top, gap, margin }) {
+    const right = Number.isFinite(sidebarLeft) && sidebarLeft > 0 ? sidebarLeft - gap : viewport.width - margin;
+    return clampBox({ left: right - size.width, top }, size, viewport, margin);
 }

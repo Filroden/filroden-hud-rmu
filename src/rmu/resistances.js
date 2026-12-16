@@ -4,7 +4,7 @@
  */
 
 import { ENDURANCE_CHECKS, I18N_PREFIX, ID_SEPARATOR, MISC_SECTION, TILE_KIND } from "../constants.js";
-import { buildTooltip, formatBonus, ROW_FORMAT } from "../format.js";
+import { buildTooltip, formatBonus, ROW_FORMAT, withNoDescription } from "../format.js";
 import { resistanceName, sharedTerm, skillName, statAbbreviation } from "./names.js";
 import { findSkillByName, skillTooltipRows, totalBonusTerm } from "./skills.js";
 
@@ -81,7 +81,8 @@ function resistanceTooltip(resistance, name) {
 }
 
 /**
- * The actor's resistance rolls as tiles, in the system's order.
+ * The actor's resistance rolls as tiles, in the system's order. The system has no description of
+ * a resistance, so the Details panel shows only its name.
  * @param {Actor} actor
  * @returns {Array<object>}
  */
@@ -90,7 +91,7 @@ function buildResistanceTiles(actor) {
         .filter((resistance) => resistance?.name)
         .map((resistance, index) => {
             const name = resistanceName(resistance) || resistance.name;
-            return {
+            const tile = {
                 id: [TILE_KIND.resistance, resistance.name].join(ID_SEPARATOR),
                 kind: TILE_KIND.resistance,
                 name,
@@ -103,6 +104,7 @@ function buildResistanceTiles(actor) {
                 rollName: resistance.name,
                 sort: index,
             };
+            return withNoDescription(tile, name, tile.detail);
         });
 }
 
@@ -164,7 +166,8 @@ function enduranceDetail(skill, values) {
 
 /**
  * The actor's Endurance checks (Physical and Mental) as tiles. A check whose skill the actor
- * does not have is left out.
+ * does not have is left out. The system has no description of a check, so the Details panel
+ * shows only its name.
  * @param {Actor} actor
  * @returns {Array<object>}
  */
@@ -175,7 +178,7 @@ function buildEnduranceTiles(actor) {
         if (!skill) continue;
         const name = sharedTerm(check.systemKey, check.nameKey);
         const values = enduranceValues(actor, check, skill);
-        tiles.push({
+        const tile = {
             id: [TILE_KIND.endurance, check.id].join(ID_SEPARATOR),
             kind: TILE_KIND.endurance,
             name,
@@ -187,7 +190,8 @@ function buildEnduranceTiles(actor) {
             tooltip: enduranceTooltip(skill, name, values),
             checkId: check.id,
             sort: index,
-        });
+        };
+        tiles.push(withNoDescription(tile, name, skillName(skill.system.name)));
     }
     return tiles;
 }

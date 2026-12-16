@@ -13,15 +13,20 @@
  * The bar and the tray are drawn at the user's scale (a CSS scale from their top left corner,
  * so placement can work from their unscaled size times the scale). The Layout panel is not
  * scaled, so its scale slider keeps its size while it is dragged.
+ *
+ * The Details panel (details-panel.js) is an application of its own, placed apart from the bar.
+ * The HUD opens and closes it with itself while the user has it turned on, gives it the HUD's
+ * look and scale, and tells it which tile the pointer rests on.
  */
 
-import { FIT_ORDER, HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
+import { DETAILS, FIT_ORDER, HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
 import { getActiveFilters, getConditionDisplay, getLayout, getQuickActions, isHudEnabled, normalizeScale, quickActorKey, setConditionDisplay, setFilterOn, setQuickActions, updateLayout } from "../settings.js";
 import { openConditionsTab, useTile, useTurn } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
+import { DetailsPanel } from "./details-panel.js";
 import { addQuick, buildQuickView, canBeQuick, isQuickFull, moveQuick, moveQuickTo, normalizeQuickList, quickIdSet, quickIndex, removeQuick } from "./quick-actions.js";
 import { bindQuickDrag } from "./quick-drag.js";
 import { fitBarParts } from "./fit.js";
@@ -29,7 +34,7 @@ import { barParts, buildControls, buildLayoutPanel, rangeFill, scaleText } from 
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
 import { resolveHudToken } from "./token-follow.js";
-import { buildRail, buildTrayData, buildTrayView, findTile, trayHasTiles } from "./trays.js";
+import { buildRail, buildTrayData, buildTrayView, findGroup, findTile, trayHasTiles } from "./trays.js";
 import { buildTurnButton } from "./turn.js";
 import { buildUtilities, useUtility } from "./utilities.js";
 
@@ -102,6 +107,13 @@ const SELECTOR = Object.freeze({
     scaleInput: ".fhud-rmu-layout .fhud-rmu-range-input",
     scaleValue: ".fhud-rmu-layout .fhud-rmu-range-value",
 });
+
+/**
+ * What the Details panel can show while the pointer rests on it: a tile (in a tray or the bar's
+ * quick actions), a section's button (Spell Mastery), or a section's title that names its group
+ * (a spell list, a magic item).
+ */
+const DETAILS_TARGET = "[data-tile-id], .fhud-rmu-section-title[data-group-id]";
 
 /** Class that runs the turn button's pulse (see the stylesheet). */
 const TURN_START_CLASS = "turn-start";
@@ -214,6 +226,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             toggleComponent: FilrodenHud.#onToggleComponent,
             resetPosition: FilrodenHud.#onResetPosition,
             useUtility: FilrodenHud.#onUseUtility,
+            toggleDetails: FilrodenHud.#onToggleDetails,
         },
     };
 
@@ -301,6 +314,15 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     /** When that pulse started, in milliseconds since the epoch. */
     #pulseStart = 0;
 
+    /** The Details panel, opened and closed with the HUD while the user has it turned on. */
+    #details = new DetailsPanel();
+
+    /** The element the pointer rests on, waiting for the Details panel's delay, or null. */
+    #hoverTarget = null;
+
+    /** The timer that shows #hoverTarget in the Details panel once the pointer has rested on it. */
+    #hoverTimer = null;
+
     /** Refreshes the HUD once a burst of changes has settled. */
     scheduleRefresh = foundry.utils.debounce(() => this.refresh(), REFRESH_DELAY_MS);
 
@@ -332,6 +354,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             this.#page = 0;
             this.#sectionPages = {};
             this.#search = "";
+            this.#details.clear();
         }
         this.#token = token;
         setTooltipTheme(hudThemeClasses());
@@ -467,13 +490,14 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     /**
-     * Moves the HUD back to its default place.
+     * Moves the HUD and the Details panel back to their default places.
      * @returns {Promise<void>}
      */
     async resetPosition() {
         this.#anchor = null;
-        await updateLayout({ anchor: null });
+        await updateLayout({ anchor: null, details: { anchor: null } });
         this.reposition();
+        this.#details.place();
         ui.notifications.info(game.i18n.localize(`${I18N_PREFIX}.Notify.PositionReset`));
     }
 
@@ -544,6 +568,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             canDrag: (source) => canBeQuick(this.#tileOf(source)),
             onDrop: (data, index) => this.#dropQuickAction(data, index),
         });
+        this.element.addEventListener("pointerover", (event) => this.#onDetailsPointerOver(event));
+        this.element.addEventListener("pointerout", (event) => this.#onDetailsPointerOut(event));
+        this.element.addEventListener("focusin", (event) => this.#onDetailsFocus(event));
     }
 
     /** @override */
@@ -563,6 +590,92 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         }
         if (parts.includes(PART.layout)) this.#bindLayoutPanel();
         this.#place();
+        this.#syncDetails();
+    }
+
+    /**
+     * Opens the Details panel while the user has it turned on and the HUD is expanded, and closes
+     * it otherwise, giving it the HUD's look.
+     */
+    #syncDetails() {
+        const layout = getLayout();
+        const wanted = Boolean(this.#token) && layout.details.open && !layout.collapsed;
+        if (!wanted) {
+            this.#cancelHover();
+            this.#details.hide();
+            return;
+        }
+        this.#details.setLook({ themeClasses: hudThemeClasses(), scale: this.#scale(layout) });
+        this.#details.open();
+    }
+
+    /**
+     * The element of the HUD a pointer or focus event is on that the Details panel can show, or
+     * null (also while the panel is closed).
+     * @param {Event} event
+     * @returns {HTMLElement|null}
+     */
+    #detailsTargetOf(event) {
+        if (!this.#details.rendered) return null;
+        return event.target?.closest?.(DETAILS_TARGET) ?? null;
+    }
+
+    /**
+     * The pointer moved onto an element: once it has rested there for the panel's delay, the
+     * panel shows it. Moving on to another element before then starts the wait again, so
+     * sweeping across tiles on the way to the panel leaves it showing what it showed.
+     * @param {PointerEvent} event
+     */
+    #onDetailsPointerOver(event) {
+        const target = this.#detailsTargetOf(event);
+        if (!target || target === this.#hoverTarget) return;
+        this.#cancelHover();
+        this.#hoverTarget = target;
+        this.#hoverTimer = setTimeout(() => {
+            this.#hoverTimer = null;
+            this.#showDetails(target);
+        }, DETAILS.hoverDelayMs);
+    }
+
+    /**
+     * The pointer left an element: if the panel was still waiting to show it, it no longer does.
+     * Leaving an element the panel already shows keeps it shown, so the pointer can travel to the
+     * panel to scroll it or follow a link.
+     * @param {PointerEvent} event
+     */
+    #onDetailsPointerOut(event) {
+        const target = event.target?.closest?.(DETAILS_TARGET);
+        if (!target || target !== this.#hoverTarget || target.contains(event.relatedTarget)) return;
+        this.#cancelHover();
+    }
+
+    /**
+     * Keyboard focus moved onto an element: the panel shows it at once.
+     * @param {FocusEvent} event
+     */
+    #onDetailsFocus(event) {
+        const target = this.#detailsTargetOf(event);
+        if (!target) return;
+        this.#cancelHover();
+        this.#showDetails(target);
+    }
+
+    /** Stops waiting to show an element in the Details panel. */
+    #cancelHover() {
+        if (this.#hoverTimer) clearTimeout(this.#hoverTimer);
+        this.#hoverTimer = null;
+        this.#hoverTarget = null;
+    }
+
+    /**
+     * Shows an element's details in the Details panel: a section title's group, or a tile. A
+     * missing quick action (a tile the actor no longer has) has none, and is ignored.
+     * @param {HTMLElement} element
+     */
+    #showDetails(element) {
+        const groupId = element.dataset.groupId;
+        const details = groupId ? findGroup(this.#trayData, this.#openTray, groupId)?.details : this.#tileOf(element)?.details;
+        if (details) this.#details.show(details);
     }
 
     /**
@@ -868,6 +981,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#resetTray();
         this.#openTray = pinnedTray;
         this.#layoutOpen = false;
+        this.#cancelHover();
+        await this.#details.hide();
         if (this.rendered) await this.close({ animate: false });
     }
 
@@ -930,6 +1045,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const placing = { hudBox: box, hudSize: size, layout, rem };
         this.#placeBeside(this.element.querySelector(SELECTOR.tray), scale, placing);
         this.#placeBeside(this.element.querySelector(SELECTOR.layout), 1, placing);
+        if (!this.#dragBox) this.#details.setLook({ themeClasses: hudThemeClasses(), scale });
     }
 
     /**
@@ -1207,6 +1323,20 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#layoutOpen = !this.#layoutOpen;
         if (this.#layoutOpen) this.#resetTray();
         this.#renderParts(PART.bar, PART.tray, PART.layout);
+    }
+
+    /**
+     * Opens the Details panel, or closes it when it is open. The choice is saved with the layout,
+     * so it survives a reload. Closing it forgets what it showed.
+     * @this {FilrodenHud}
+     * @returns {Promise<void>}
+     */
+    static async #onToggleDetails() {
+        const open = !getLayout().details.open;
+        if (!open) this.#details.clear();
+        game.tooltip?.deactivate();
+        await updateLayout({ details: { open } });
+        this.#renderParts(PART.bar);
     }
 
     /**

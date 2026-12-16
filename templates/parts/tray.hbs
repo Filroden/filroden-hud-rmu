@@ -7,7 +7,9 @@
     every section has its own). Tiles and a section's button can be dragged into the bar's quick
     actions. The tray has the user's number of columns (cols-1 to cols-3);
     with one column, every tile shows its detail line. A section may carry one button in its title
-    (a list's Spell Mastery), and a magic item's title has the item's right-click menu. Tiles
+    (a list's Spell Mastery), and a magic item's title has the item's right-click menu. A title
+    names its group (data-group-id), so resting the pointer on it shows the group's details (a
+    list's notes, an item's notes) while the Details panel is open. Tiles
     fill each section down, then across: the grid's row count is worked out per section, so it
     is set inline. The HUD places the tray beside the bar, towards the middle of the
     screen. Hidden while no tray is open.
@@ -58,7 +60,7 @@
         {{/if}}
         <div class="fhud-rmu-tray-body">
             {{#each tray.sections}}
-                <div class="fhud-rmu-section-title"{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
+                <div class="fhud-rmu-section-title"{{#if groupId}} data-group-id="{{groupId}}"{{/if}}{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
                     <span class="fhud-rmu-section-name">{{name}}</span><span class="fhud-rmu-count">{{count}}</span>
                     {{#with action}}
                         <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" data-tray-id="{{@root.tray.id}}" draggable="true" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>

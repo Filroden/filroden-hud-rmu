@@ -29,7 +29,7 @@ const KEY_PREFIX = Object.freeze({
 });
 
 /** Separator between a spell list's key and its spells' keys ("RMU.SpellList.Hiding.spells.Blur.name"). */
-const SPELLS_SEGMENT = "spells";
+export const SPELLS_SEGMENT = "spells";
 
 /** Separator between the realms of a hybrid spell user as the system stores them ("Essence,Mentalism"). */
 const REALM_SEPARATOR = ",";
@@ -47,7 +47,7 @@ export const NO_SKILL_CATEGORY = "Other";
  * @param {boolean} [fallback=true] - Whether Foundry's English fallback counts.
  * @returns {string|null}
  */
-function keyText(key, fallback = true) {
+export function keyText(key, fallback = true) {
     if (typeof key !== "string" || key === "" || !game.i18n.has(key, fallback)) return null;
     const text = game.i18n.localize(key);
     return typeof text === "string" && text !== key ? text.trim() : null;
@@ -86,7 +86,7 @@ function localizeMaybeKey(value) {
  * @param {string} list
  * @returns {string|null}
  */
-function spellListKey(list) {
+export function spellListKey(list) {
     if (typeof list !== "string" || list === "" || list.includes(".")) return null;
     const namespace = SPELL_LIST_NAMESPACES.find((entry) => game.i18n.has(`${entry}.${list}.name`));
     return namespace ? `${namespace}.${list}` : null;

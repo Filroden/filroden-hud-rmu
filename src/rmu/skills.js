@@ -8,7 +8,8 @@
  */
 
 import { I18N_PREFIX, ID_SEPARATOR, TILE_KIND } from "../constants.js";
-import { buildTooltip, formatBonus, ROW_FORMAT } from "../format.js";
+import { buildTooltip, formatBonus, ROW_FORMAT, withLazyDetails } from "../format.js";
+import { describeSkill } from "./descriptions.js";
 import { compareText, NO_SKILL_CATEGORY, sharedTerm, skillCategoryName, skillLabel, statAbbreviation } from "./names.js";
 
 /**
@@ -133,7 +134,7 @@ function skillDetail(system, category) {
 }
 
 /**
- * Turns one skill into a tile.
+ * Turns one skill into a tile, with its description for the Details panel.
  * @param {object} skill
  * @returns {object}
  */
@@ -142,7 +143,7 @@ function toTile(skill) {
     const name = skillLabel(system);
     const category = skillCategoryName(system);
     const value = formatBonus(system._bonus);
-    return {
+    const tile = {
         id: skillKey(skill),
         kind: TILE_KIND.skill,
         name,
@@ -160,6 +161,7 @@ function toTile(skill) {
         }),
         sort: name,
     };
+    return withLazyDetails(tile, () => ({ title: name, subtitle: category, describe: () => describeSkill(skill) }));
 }
 
 /**

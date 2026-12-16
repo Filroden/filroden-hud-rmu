@@ -59,3 +59,23 @@ async function controlToken(token) {
         console.warn(`${LOG_PREFIX} Could not control the token:`, error);
     }
 }
+
+/**
+ * A skill's description through the system's own reader, which looks in the system's language
+ * files, then the compendium skill the item came from, then the item's own text. Returns ""
+ * when the system has no such function, finds nothing, or fails (the failure is logged): the
+ * caller then falls back to the language files alone.
+ * @param {object} skill - A skill item, or an entry of the actor's skill list.
+ * @returns {Promise<string>}
+ */
+export async function systemSkillDescription(skill) {
+    const apiFunction = game.system?.api?.rmuGetSkillDescription;
+    if (typeof apiFunction !== "function" || !skill) return "";
+    try {
+        const text = await apiFunction(skill);
+        return typeof text === "string" ? text : "";
+    } catch (error) {
+        console.warn(`${LOG_PREFIX} rmuGetSkillDescription failed:`, error);
+        return "";
+    }
+}

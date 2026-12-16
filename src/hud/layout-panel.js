@@ -1,7 +1,7 @@
 /**
  * The HUD's layout choices as the HUD draws them: which parts of the bar show (from the
- * components the user turned on and whether the HUD is collapsed), the bar's Layout and Collapse
- * buttons, and the Layout panel, where the user makes every layout choice.
+ * components the user turned on and whether the HUD is collapsed), the bar's Layout, Details and
+ * Collapse buttons, and the Layout panel, where the user makes every layout choice.
  *
  * Everything here is a pure function of the layout object (see settings.js) and the language
  * files: the HUD applies each change itself, so the same view models can be checked outside
@@ -25,7 +25,7 @@ const PERCENT = 100;
  * @param {object} layout - From getLayout.
  * @returns {{portrait: boolean, portraitImage: boolean, portraitInfo: boolean,
  *   portraitStats: boolean, actions: boolean, quick: boolean, turn: boolean, utilities: boolean,
- *   layoutButton: boolean}}
+ *   layoutButton: boolean, detailsButton: boolean}}
  */
 export function barParts(layout) {
     const { components, collapsed } = layout;
@@ -42,6 +42,7 @@ export function barParts(layout) {
         turn: components.turn && expanded,
         utilities: components.utilities && expanded,
         layoutButton: expanded,
+        detailsButton: expanded,
     };
 }
 
@@ -55,10 +56,26 @@ function text(key) {
 }
 
 /**
- * The bar's controls: Layout (hidden while collapsed) and Collapse or Expand.
+ * The bar's Details button, which opens and closes the Details panel (lit while it is open), or
+ * null while the HUD is collapsed.
+ * @param {object} layout - From getLayout.
+ * @returns {{label: string, active: boolean, tooltip: string}|null}
+ */
+function detailsControl(layout) {
+    if (!barParts(layout).detailsButton) return null;
+    const open = layout.details.open;
+    return {
+        label: text("Controls.Details"),
+        active: open,
+        tooltip: buildTooltip({ title: text("Controls.Details"), subtitle: text(open ? "Controls.DetailsHideHint" : "Controls.DetailsHint") }),
+    };
+}
+
+/**
+ * The bar's controls: Layout and Details (both hidden while collapsed) and Collapse or Expand.
  * @param {object} layout - From getLayout.
  * @param {boolean} layoutOpen - Whether the Layout panel is open.
- * @returns {{layout: object|null, collapse: object}}
+ * @returns {{label: string, layout: object|null, details: object|null, collapse: object}}
  */
 export function buildControls(layout, layoutOpen) {
     const collapseKey = layout.collapsed ? "Expand" : "Collapse";
@@ -71,6 +88,7 @@ export function buildControls(layout, layoutOpen) {
                 tooltip: buildTooltip({ title: text("Controls.Layout"), subtitle: text("Controls.LayoutHint") }),
             }
             : null,
+        details: detailsControl(layout),
         collapse: {
             label: text(`Controls.${collapseKey}`),
             icon: layout.collapsed ? "unfold-more" : "unfold-less",

@@ -7,7 +7,8 @@
  */
 
 import { ATTACK_SECTION, I18N_PREFIX, ID_SEPARATOR, TILE_KIND } from "../constants.js";
-import { buildTooltip, formatBonus, ROW_FORMAT } from "../format.js";
+import { buildTooltip, formatBonus, ROW_FORMAT, withLazyDetails } from "../format.js";
+import { describeAttackItem } from "./descriptions.js";
 import { getActorItem } from "./items.js";
 import { attackTableName, compareText, sharedTerm, skillName, specializationName } from "./names.js";
 import { distanceText } from "./units.js";
@@ -213,8 +214,9 @@ function attackDetail(attack) {
 
 /**
  * Turns one attack into a tile. An attack made with one of the actor's items carries the item's
- * id, so the tile can offer to equip, unequip or open it; an attack without one (an unarmed
- * strike) has none.
+ * id, so the tile can offer to equip, unequip or open it. Its description for the Details panel
+ * is its weapon's notes, or for an attack made without a weapon (whose item is the Unarmed
+ * skill) that skill's description.
  * @param {object} attack
  * @param {Set<string>} duplicateNames - Names shared by more than one attack.
  * @param {Actor} actor
@@ -224,8 +226,9 @@ function toTile(attack, duplicateNames, actor) {
     const baseName = attackName(attack);
     const name = duplicateNames.has(baseName) && attack.handed ? `${baseName} (${attack.handed})` : baseName;
     const equipped = isAttackEquipped(attack);
-    const itemId = getActorItem(actor, attackItemId(attack)) ? attackItemId(attack) : null;
-    return {
+    const item = getActorItem(actor, attackItemId(attack));
+    const itemId = item ? attackItemId(attack) : null;
+    const tile = {
         id: attackKey(attack),
         kind: TILE_KIND.attack,
         name,
@@ -238,6 +241,11 @@ function toTile(attack, duplicateNames, actor) {
         itemId,
         sort: name,
     };
+    return withLazyDetails(tile, () => ({
+        title: name,
+        subtitle: skillName(attack.skill?.name ?? attack.skillName),
+        describe: () => describeAttackItem(item),
+    }));
 }
 
 /**

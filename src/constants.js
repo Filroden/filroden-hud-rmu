@@ -31,6 +31,7 @@ export const TEMPLATE = Object.freeze({
     range: `${TEMPLATE_ROOT}/parts/range.hbs`,
     quick: `${TEMPLATE_ROOT}/parts/quick.hbs`,
     utilities: `${TEMPLATE_ROOT}/parts/utilities.hbs`,
+    details: `${TEMPLATE_ROOT}/details-panel.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -193,6 +194,14 @@ export const QUICK = Object.freeze({ limit: 9, threeColumnsFrom: 5, flag: "quick
  * data-fit attribute in the templates.
  */
 export const FIT_ORDER = Object.freeze(["utilities", "quick", "portraitStats"]);
+
+/**
+ * The Details panel: how long the pointer must rest on a tile before the panel shows it (so
+ * sweeping across tiles on the way to the panel does not replace what it shows), and its first
+ * place, before the user moves it: this far below the top of the screen and this far left of
+ * Foundry's sidebar, in rem. Its size is set in the stylesheet.
+ */
+export const DETAILS = Object.freeze({ hoverDelayMs: 250, topRem: 1, sidebarGapRem: 0.75 });
 
 /** The data type a dragged tile carries, so only the HUD's own drop target accepts it. */
 export const DRAG_TYPE = "application/x-filroden-hud-rmu-tile";

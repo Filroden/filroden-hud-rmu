@@ -13,7 +13,8 @@
  */
 
 import { FAVORITES_ID, I18N_PREFIX, ID_SEPARATOR, SPELL_LIST_TYPE_ORDER, TILE_KIND } from "../constants.js";
-import { buildTooltip, formatBonus, ROW_FORMAT, withLazyTooltip } from "../format.js";
+import { buildTooltip, formatBonus, ROW_FORMAT, withLazyDetails, withLazyTooltip } from "../format.js";
+import { describeItem, describeSkill, describeSpell, describeSpellList } from "./descriptions.js";
 import { getActorItem, isItemHeld } from "./items.js";
 import {
     attackTableName,
@@ -27,7 +28,7 @@ import {
     spellName,
     systemText,
 } from "./names.js";
-import { skillKey, skillTooltipRows } from "./skills.js";
+import { findSkill, skillKey, skillTooltipRows } from "./skills.js";
 
 /** The list type (and group name) of the system's collated list of every known spell. */
 const ALL_KNOWN_SPELLS_TYPE = "All Known Spells";
@@ -43,6 +44,9 @@ const FAVORITES_SYSTEM_KEY = "RMU.SpellListType.Favorites";
 
 /** Separator between the parts of a tile's detail line. */
 const DETAIL_SEPARATOR = ", ";
+
+/** Item type of a skill, for a list's skill that is not in the actor's skill list. */
+const SKILL_ITEM_TYPE = "skill";
 
 /** The icons of the marks on a spell's tile (classes in the module stylesheet). */
 const MARK_ICON = Object.freeze({ instantaneous: "timer-off", subconscious: "snooze" });
@@ -426,7 +430,8 @@ function spellTerms() {
 
 /**
  * Turns one known spell into a tile: its SCR as the value and, for a spell that makes an
- * attack roll, its OB as the second value. Its tooltip is built only when first shown.
+ * attack roll, its OB as the second value. Its tooltip and its details (its description, for the
+ * Details panel) are built only when first shown.
  * @param {object} spell
  * @param {string} label - The spell's translated name.
  * @param {object} context - From listContext.
@@ -454,6 +459,7 @@ function toSpellTile(spell, label, context) {
         unranked: false,
         sort: name,
     };
+    withLazyDetails(tile, () => ({ title: label || name, subtitle, describe: () => describeSpell(spell, list.spellListName) }));
     return withLazyTooltip(tile, () => buildTooltip({
         title: label || name,
         value,
@@ -467,30 +473,39 @@ function toSpellTile(spell, label, context) {
 /**
  * The Spell Mastery button of a list: a roll of the list's own spellcasting skill, the same
  * roll as that skill in the Skills tray. None when the list has no skill or the system does not
- * let it be rolled.
+ * let it be rolled. Its description for the Details panel is the skill's (the actor's own skill
+ * entry, which the system's reader needs to find the compendium text).
  * @param {object} list
  * @param {string} listType - The untranslated list type.
+ * @param {Actor} actor
  * @returns {object|null}
  */
-function toListSkillTile(list, listType) {
+function toListSkillTile(list, listType, actor) {
     const skill = list?.skill;
     if (!skill || typeof skill !== "object" || skill._disableSkillRoll === true) return null;
     const name = sharedTerm("RMU.Skills.Spell Mastery.Name", `${I18N_PREFIX}.Tray.SpellMastery`);
     const value = formatBonus(skill._bonus);
-    return {
+    const skillId = skillKey({ system: skill });
+    const title = `${name}: ${skillLabel(skill)}`;
+    const tile = {
         id: [TILE_KIND.listSkill, listType, list.spellListName ?? ""].join(ID_SEPARATOR),
         kind: TILE_KIND.listSkill,
-        skillId: skillKey({ system: skill }),
+        skillId,
         name,
         value,
         tooltip: buildTooltip({
-            title: `${name}: ${skillLabel(skill)}`,
+            title,
             value,
             subtitle: localize("Tooltip.SpellMastery"),
             rows: skillTooltipRows(skill),
             hint: game.i18n.localize(`${I18N_PREFIX}.Tooltip.ClickToRoll`),
         }),
     };
+    return withLazyDetails(tile, () => ({
+        title,
+        subtitle: listWithType(list, listType),
+        describe: () => describeSkill(findSkill(actor, skillId) ?? { type: SKILL_ITEM_TYPE, name: skill.name, system: skill }),
+    }));
 }
 
 /**
@@ -517,25 +532,33 @@ function compareListGroups(a, b) {
 /**
  * One spell list as a tray group: its known spells by level, its Spell Mastery button, and the
  * tab of its list type. Its count names the list type and the spells known, and how many of
- * them are shown when a filter hides some ("Base list, 2 of 6 known").
+ * them are shown when a filter hides some ("Base list, 2 of 6 known"). Its details, for the
+ * Details panel when the pointer rests on its title, are the list's notes.
  * @param {object} list
  * @param {string} listType - The untranslated list type.
  * @param {Array<object>} tiles - The list's spell tiles, sorted.
+ * @param {Actor} actor
  * @returns {object}
  */
-function toListGroup(list, listType, tiles) {
+function toListGroup(list, listType, tiles, actor) {
     const typeName = spellListTypeName(listType);
-    return {
+    const name = spellListLabel(list.spellListName);
+    const group = {
         id: [listType, list.spellListName ?? ""].join(ID_SEPARATOR),
         tab: listType,
         tabName: typeName,
-        name: spellListLabel(list.spellListName),
+        name,
         countLabel: (shown) => (shown === tiles.length
             ? game.i18n.format(`${I18N_PREFIX}.Section.ListKnown`, { type: typeName, count: tiles.length })
             : game.i18n.format(`${I18N_PREFIX}.Section.ListShown`, { type: typeName, shown, count: tiles.length })),
-        action: toListSkillTile(list, listType),
+        action: toListSkillTile(list, listType, actor),
         tiles,
     };
+    return withLazyDetails(group, () => ({
+        title: name,
+        subtitle: sharedTerm("RMU.Terms.SpellListNotesTitle", `${I18N_PREFIX}.Details.ListNotes`),
+        describe: () => describeSpellList(list),
+    }));
 }
 
 /**
@@ -603,7 +626,7 @@ export function buildSpellGroups(actor) {
                 entries.push({ spell, tile });
             }
             if (!entries.length) continue;
-            const group = toListGroup(list, listType, entries.map((entry) => entry.tile));
+            const group = toListGroup(list, listType, entries.map((entry) => entry.tile), actor);
             groups.push(group);
             for (const entry of entries) {
                 if (entry.spell.favorite === true) favorites.push({ group, ...entry });
@@ -683,7 +706,7 @@ function toItemSpellTile(spell, list, item, marks) {
     const value = formatBonus(spell.scr);
     const use = itemSpellUse(list, spell, item.name);
     const listName = spellListLabel(list.spellListName);
-    return {
+    const tile = {
         id: itemSpellKey(item.id, list, spell),
         kind: use.kind,
         name,
@@ -715,6 +738,11 @@ function toItemSpellTile(spell, list, item, marks) {
         }),
         sort: name,
     };
+    return withLazyDetails(tile, () => ({
+        title: spellName(spell) || name,
+        subtitle: [item.name, listName].filter(Boolean).join(DETAIL_SEPARATOR),
+        describe: () => describeSpell(spell, list.spellListName),
+    }));
 }
 
 /**
@@ -743,7 +771,8 @@ function itemTitleTooltip(name, state) {
  * The actor's magic items (the items the system lists with spells), as one tray group per item:
  * every spell in the system's order, castable or not, with the item's state as the section's
  * count. An item with only constant or triggered spells is listed too, so it can be equipped or
- * unequipped from its section title. Items are sorted by name.
+ * unequipped from its section title. Items are sorted by name. Each group's details, for the
+ * Details panel when the pointer rests on its title, are the item's notes.
  * @param {Actor} actor
  * @returns {Array<{id: string, name: string, countLabel: string, itemId: string|null, tiles: Array<object>}>}
  */
@@ -758,14 +787,15 @@ export function buildItemSpellGroups(actor) {
         const tiles = group.spellLists.flatMap((list) => listSpells(list).map((spell) => toItemSpellTile(spell, list, itemInfo, marks)));
         if (!tiles.length) continue;
         const state = itemStateLabel(item);
-        groups.push({
+        const itemGroup = {
             id: [TILE_KIND.itemSpell, itemId].join(ID_SEPARATOR),
             name,
             countLabel: state,
             itemId: item ? itemId : null,
             titleTooltip: item ? itemTitleTooltip(name, state) : null,
             tiles,
-        });
+        };
+        groups.push(withLazyDetails(itemGroup, () => ({ title: name, subtitle: state, describe: () => describeItem(item) })));
     }
     return groups.sort((a, b) => compareText(a.name, b.name));
 }

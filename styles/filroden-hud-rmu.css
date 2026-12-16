@@ -109,6 +109,11 @@
     mask-image: url("../assets/icons/keep.svg");
 }
 
+.fhud-rmu-icon.article {
+    -webkit-mask-image: url("../assets/icons/article.svg");
+    mask-image: url("../assets/icons/article.svg");
+}
+
 .fhud-rmu-icon.bolt {
     -webkit-mask-image: url("../assets/icons/bolt.svg");
     mask-image: url("../assets/icons/bolt.svg");
@@ -965,8 +970,10 @@
 
 /* ===================================================================
    --- CONTROLS ---
-   Layout and Collapse, always at the end of the bar: stacked in a
-   horizontal HUD, side by side in a vertical one.
+   Layout, Details and Collapse, always at the end of the bar. In a
+   horizontal HUD, Layout and Details share the top row and Collapse sits
+   under them, so the bar keeps its height; in a vertical HUD all three
+   sit side by side.
 =================================================================== */
 
 .fhud-rmu .fhud-rmu-controls {
@@ -975,8 +982,19 @@
 }
 
 .fhud-rmu.horizontal .fhud-rmu-controls {
-    flex-direction: column;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    align-content: center;
+    justify-items: center;
+}
+
+.fhud-rmu.horizontal .fhud-rmu-controls [data-action="toggleCollapse"] {
+    grid-column: 1 / -1;
+}
+
+/* Collapsed, only Collapse is left: one column. */
+.fhud-rmu.horizontal.collapsed .fhud-rmu-controls {
+    grid-template-columns: auto;
 }
 
 .fhud-rmu.vertical .fhud-rmu-controls {
@@ -1791,6 +1809,179 @@
 
 #context-menu.fhud-rmu-menu li:hover i {
     color: var(--fhud-rmu-accent-main);
+}
+
+/* ===================================================================
+   --- DETAILS PANEL ---
+   An application of its own, placed by itself (see placement.js) and
+   moved by its own grip. Like the bar, its frame is only positioned
+   (the id selector keeps Foundry's application styles off it) and
+   the panel inside carries the look, drawn at the HUD's scale from
+   its top left corner. A fixed size: only the description scrolls.
+=================================================================== */
+
+#filroden-hud-rmu-details.fhud-rmu {
+    position: fixed;
+    inset: auto;
+    display: block;
+    overflow: visible;
+    width: max-content;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    pointer-events: none;
+    /* The HUD's layer: above the canvas, below Foundry's windows. */
+    z-index: 20;
+}
+
+.fhud-rmu-details {
+    display: flex;
+    flex-direction: column;
+    width: 22rem;
+    height: 26rem;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    background: color-mix(in srgb, var(--fhud-rmu-bg-base) 94%, transparent);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-large);
+    box-shadow: var(--fhud-rmu-shadow-popout);
+    pointer-events: auto;
+    transform-origin: 0 0;
+    scale: var(--fhud-rmu-scale, 1);
+}
+
+.fhud-rmu-details-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--fhud-rmu-size-4);
+    padding: var(--fhud-rmu-size-4) var(--fhud-rmu-size-6);
+    color: var(--fhud-rmu-accent-main);
+    border-block-end: 1px solid var(--fhud-rmu-border-subtle);
+    user-select: none;
+}
+
+.fhud-rmu .fhud-rmu-details-grip {
+    width: 0.9rem;
+    height: 1.5rem;
+}
+
+.fhud-rmu-details-head > .fhud-rmu-icon.article {
+    width: 1rem;
+    height: 1rem;
+}
+
+.fhud-rmu-details-title {
+    font-size: var(--fhud-rmu-size-10);
+    font-weight: 700;
+    letter-spacing: var(--fhud-rmu-letter-spacing-wide);
+    text-transform: uppercase;
+}
+
+.fhud-rmu-details-prompt {
+    padding: var(--fhud-rmu-size-6) 0.6rem;
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu-details-name {
+    flex: none;
+    padding: 0.45rem 0.6rem 0.35rem;
+    border-block-end: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+/* Foundry styles headings (font, size, border): set here. */
+.fhud-rmu .fhud-rmu-details-heading {
+    margin: 0;
+    padding: 0;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    font-weight: 700;
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    border: none;
+}
+
+.fhud-rmu .fhud-rmu-details-subtitle {
+    margin: 0.1rem 0 0;
+    color: var(--fhud-rmu-text-muted);
+}
+
+/* The description: enriched HTML from the books' language files or an item's notes. */
+.fhud-rmu-details-text {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.4rem 0.6rem 0.6rem;
+    line-height: var(--fhud-rmu-line-height-body);
+    color: var(--fhud-rmu-text-primary);
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
+    user-select: text;
+}
+
+.fhud-rmu-details-text:focus-visible {
+    outline: none;
+    box-shadow: inset var(--fhud-rmu-shadow-focus);
+}
+
+.fhud-rmu .fhud-rmu-details-text :is(p, ul, ol, table, blockquote) {
+    margin: 0 0 0.5rem;
+}
+
+.fhud-rmu .fhud-rmu-details-text :is(ul, ol) {
+    padding-inline-start: 1.1rem;
+}
+
+.fhud-rmu .fhud-rmu-details-text :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0.6rem 0 0.3rem;
+    padding: 0;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    font-weight: 700;
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-accent-main);
+    border: none;
+}
+
+.fhud-rmu .fhud-rmu-details-text > :first-child {
+    margin-block-start: 0;
+}
+
+.fhud-rmu .fhud-rmu-details-text hr {
+    margin: 0.5rem 0;
+    border: none;
+    border-block-start: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-details-text a:not(.content-link, .inline-roll) {
+    color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu .fhud-rmu-details-text a:not(.content-link, .inline-roll):hover {
+    color: var(--fhud-rmu-accent-hover);
+}
+
+.fhud-rmu .fhud-rmu-details-text table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fhud-rmu .fhud-rmu-details-text :is(th, td) {
+    padding: 0.1rem 0.25rem;
+    border: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-details-none {
+    color: var(--fhud-rmu-text-muted);
 }
 
 /* ===================================================================

@@ -13,9 +13,10 @@
  * title), tab and tabName (the tab it belongs to, in a tray with tabs), tabCountsTiles (it adds
  * its number of tiles to its tab's count, rather than 1), showDetail (its tiles show their
  * detail line), repeats (its
- * tiles also appear in other groups, so search and counts skip it), and itemId with
- * titleTooltip (the item its section title stands for, which gives the title the item's
- * right-click menu).
+ * tiles also appear in other groups, so search and counts skip it), itemId with titleTooltip
+ * (the item its section title stands for, which gives the title the item's right-click menu),
+ * and details (see withLazyDetails in format.js: what the Details panel shows when the pointer
+ * rests on the section's title, such as a spell list's notes).
  *
  * Tiles fill each section down its columns, then across: a section knows how many rows its
  * tiles take, so a list reads top to bottom in the first column before it moves on. The number
@@ -188,6 +189,18 @@ export function buildRail(data, openTray, filters) {
 }
 
 /**
+ * Finds a tray's group by its id (a spell list, a magic item), for the details of its section
+ * title.
+ * @param {object|null} data - From buildTrayData.
+ * @param {string} trayId
+ * @param {string} groupId
+ * @returns {object|null}
+ */
+export function findGroup(data, trayId, groupId) {
+    return (data?.[trayId] ?? []).find((group) => group.id === groupId) ?? null;
+}
+
+/**
  * A tile of a tray, by id, including a section's button (Spell Mastery). Tiles are looked up
  * in their own tray, since tiles of different kinds are keyed differently and only the open
  * tray's tiles can be clicked.
@@ -335,8 +348,9 @@ function chosenGroup(groups, groupId) {
 }
 
 /**
- * A section as the tray template draws it: its title, count and optional button, the item its title stands for (if any), its tiles with the number of rows
- * they fill, and its pager.
+ * A section as the tray template draws it: its title, count and optional button, the item its
+ * title stands for (if any), the group it shows (whose details the Details panel shows when the
+ * pointer rests on the title), its tiles with the number of rows they fill, and its pager.
  * @param {object} group - The group, with only the tiles to draw.
  * @param {string|number} count - The title's count.
  * @param {number} columns - The tray's columns.
@@ -350,6 +364,7 @@ function sectionOf(group, count, columns, pager = null) {
         action: group.action ?? null,
         itemId: group.itemId ?? null,
         titleTooltip: group.titleTooltip ?? null,
+        groupId: group.id ?? null,
         showDetail: Boolean(group.showDetail),
         rows: Math.max(1, Math.ceil(group.tiles.length / columns)),
         tiles: group.tiles,

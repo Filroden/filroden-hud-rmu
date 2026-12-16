@@ -41,6 +41,7 @@ const DEFAULT_LAYOUT = Object.freeze({
     scale: SCALE.default,
     collapsed: false,
     pinned: false,
+    details: Object.freeze({ open: false, anchor: null }),
 });
 
 /**
@@ -114,12 +115,24 @@ function readColumns(value) {
 }
 
 /**
+ * The Details panel's stored state: whether it is open, and its place (its top left corner as
+ * fractions of the viewport; null means its first place).
+ * @param {*} stored
+ * @returns {{open: boolean, anchor: {x: number, y: number}|null}}
+ */
+function readDetails(stored) {
+    const source = stored && typeof stored === "object" ? stored : {};
+    return { open: source.open === true, anchor: isAnchor(source.anchor) ? { x: source.anchor.x, y: source.anchor.y } : null };
+}
+
+/**
  * A layout object with every choice checked and missing ones filled from the defaults. Kept
  * apart from reading the setting so it can be checked outside Foundry.
  * @param {*} stored - The stored layout, of any age or shape.
  * @returns {{anchor: {x: number, y: number}|null, orientation: string, alignment: string,
  *   theme: string, hue: string, components: Record<string, boolean>, columns: number,
- *   scale: number, collapsed: boolean, pinned: boolean}}
+ *   scale: number, collapsed: boolean, pinned: boolean,
+ *   details: {open: boolean, anchor: {x: number, y: number}|null}}}
  */
 export function normalizeLayout(stored) {
     const source = stored && typeof stored === "object" ? stored : {};
@@ -134,6 +147,7 @@ export function normalizeLayout(stored) {
         scale: normalizeScale(source.scale),
         collapsed: source.collapsed === true,
         pinned: source.pinned === true,
+        details: readDetails(source.details),
     };
 }
 
@@ -146,15 +160,25 @@ export function getLayout() {
 }
 
 /**
- * Saves changes to the layout, keeping the choices not given. A change to components names
- * only the parts that change; the others keep their state.
+ * A layout with changes applied, keeping the choices not given. A change to components or to the
+ * Details panel names only what changes; the rest keeps its state.
+ * @param {object} current - From normalizeLayout.
+ * @param {object} changes - Any of the layout's keys.
+ * @returns {object}
+ */
+export function mergeLayout(current, changes) {
+    const components = changes.components ? { ...current.components, ...changes.components } : current.components;
+    const details = changes.details ? { ...current.details, ...changes.details } : current.details;
+    return normalizeLayout({ ...current, ...changes, components, details });
+}
+
+/**
+ * Saves changes to the layout, keeping the choices not given (see mergeLayout).
  * @param {object} changes - Any of the layout's keys.
  * @returns {Promise<void>}
  */
 export async function updateLayout(changes) {
-    const current = getLayout();
-    const components = changes.components ? { ...current.components, ...changes.components } : current.components;
-    await game.settings.set(MODULE_ID, SETTING.layout, normalizeLayout({ ...current, ...changes, components }));
+    await game.settings.set(MODULE_ID, SETTING.layout, mergeLayout(getLayout(), changes));
 }
 
 /**
@@ -282,7 +306,7 @@ export function registerSettings({ onEnabledChange, onResetPosition, onDisplayCh
         scope: "client",
         config: false,
         type: Object,
-        default: { ...DEFAULT_LAYOUT },
+        default: { ...DEFAULT_LAYOUT, details: { ...DEFAULT_LAYOUT.details } },
     });
     game.settings.registerMenu(MODULE_ID, SETTING.resetPosition, {
         name: game.i18n.localize(`${I18N_PREFIX}.Setting.ResetPosition.Name`),
