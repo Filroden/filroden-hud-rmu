@@ -1,13 +1,19 @@
 /* ===================================================================
-   --- FILRODEN GLOBAL THEME ---
-   This file defines the global CSS variables for all 'filroden'
-   modules. Using these variables ensures a consistent look and
-   feel across all applications.
+   --- FILRODEN'S HUD FOR RMU: THEME ---
+   The module's design tokens. Tier 1 holds the two hue palettes and the
+   shared lengths. Tier 2 holds the semantic colour tokens as literal
+   values, one block for each of the four themes (gold and blue, each dark
+   and light). The values are picked so every pair the HUD puts together
+   meets its WCAG AA contrast target in all four themes. They are literal
+   rather than steps of the palettes because a step picked by lightness
+   alone cannot hold the same contrast in both modes (a highlight that
+   shows in the dark theme is too bright there and too heavy in the light
+   theme).
 =================================================================== */
 
 :root,
 .fhud-rmu-chat-card {
-    --fhud-rmu-version: 3;
+    --fhud-rmu-version: 4;
 
     /* ==========================================
        TIER 1: CORE PALETTES
@@ -62,8 +68,9 @@
     --fhud-rmu-radius-medium: 6px;
     --fhud-rmu-radius-large: 12px;
 
-    /** Default fonts */
-    --fhud-rmu-font-family: "Roboto", "Segoe UI", "Tahoma", "Geneva", "Verdana", "sans-serif";
+    /** Fonts (faces in filroden-hud-rmu-fonts.css): the interface, and titles */
+    --fhud-rmu-font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --fhud-rmu-font-display: "Sora", "Atkinson Hyperlegible", system-ui, sans-serif;
 
     /** Font and spacing sizes */
     --fhud-rmu-size-1: 0.063rem;
@@ -95,146 +102,179 @@
 }
 
 /* ==========================================
-   TIER 2: THE HUE ROUTER
+   TIER 2: SEMANTIC TOKENS, ONE BLOCK A THEME
+   The HUD, its tooltips and its menus carry a theme class (theme-dark or
+   theme-light, from Foundry or the reader's choice) and a hue class
+   (fhud-rmu-hue-gold or fhud-rmu-hue-teal) on the same element. Gold is the
+   default hue, so the gold blocks need only the theme class; the blue blocks
+   add the hue class, which makes them more specific, so they win on an
+   element that carries both. Blue is stored as "teal" in the class name.
+   The effect icons are light glyphs made for the token, so their tiles take
+   the palette's darkest steps in every theme, light ones included.
    ========================================== */
 
-:root,
-.fhud-rmu-hue-gold {
-    --fhud-rmu-main-100: var(--fhud-rmu-gold-100);
-    --fhud-rmu-main-200: var(--fhud-rmu-gold-200);
-    --fhud-rmu-main-300: var(--fhud-rmu-gold-300);
-    --fhud-rmu-main-400: var(--fhud-rmu-gold-400);
-    --fhud-rmu-main-500: var(--fhud-rmu-gold-500);
-    --fhud-rmu-main-600: var(--fhud-rmu-gold-600);
-    --fhud-rmu-main-700: var(--fhud-rmu-gold-700);
-    --fhud-rmu-main-800: var(--fhud-rmu-gold-800);
-    --fhud-rmu-main-900: var(--fhud-rmu-gold-900);
-
-    --fhud-rmu-main-accent: var(--fhud-rmu-gold-accent);
-    --fhud-rmu-main-accent-bright: var(--fhud-rmu-gold-accent-bright);
-    --fhud-rmu-main-accent-dark: var(--fhud-rmu-gold-accent-dark);
-
-    --fhud-rmu-alternative-100: var(--fhud-rmu-teal-100);
-    --fhud-rmu-alternative-200: var(--fhud-rmu-teal-200);
-    --fhud-rmu-alternative-300: var(--fhud-rmu-teal-300);
-    --fhud-rmu-alternative-400: var(--fhud-rmu-teal-400);
-    --fhud-rmu-alternative-500: var(--fhud-rmu-teal-500);
-    --fhud-rmu-alternative-600: var(--fhud-rmu-teal-600);
-    --fhud-rmu-alternative-700: var(--fhud-rmu-teal-700);
-    --fhud-rmu-alternative-800: var(--fhud-rmu-teal-800);
-    --fhud-rmu-alternative-900: var(--fhud-rmu-teal-900);
-
-    --fhud-rmu-alternative-accent: var(--fhud-rmu-teal-accent);
-    --fhud-rmu-alternative-accent-bright: var(--fhud-rmu-teal-accent-bright);
-    --fhud-rmu-alternative-accent-dark: var(--fhud-rmu-teal-accent-dark);
-}
-
-.fhud-rmu-hue-teal {
-    --fhud-rmu-main-100: var(--fhud-rmu-teal-100);
-    --fhud-rmu-main-200: var(--fhud-rmu-teal-200);
-    --fhud-rmu-main-300: var(--fhud-rmu-teal-300);
-    --fhud-rmu-main-400: var(--fhud-rmu-teal-400);
-    --fhud-rmu-main-500: var(--fhud-rmu-teal-500);
-    --fhud-rmu-main-600: var(--fhud-rmu-teal-600);
-    --fhud-rmu-main-700: var(--fhud-rmu-teal-700);
-    --fhud-rmu-main-800: var(--fhud-rmu-teal-800);
-    --fhud-rmu-main-900: var(--fhud-rmu-teal-900);
-
-    --fhud-rmu-main-accent: var(--fhud-rmu-teal-accent);
-    --fhud-rmu-main-accent-bright: var(--fhud-rmu-teal-accent-bright);
-    --fhud-rmu-main-accent-dark: var(--fhud-rmu-teal-accent-dark);
-
-    --fhud-rmu-alternative-100: var(--fhud-rmu-gold-100);
-    --fhud-rmu-alternative-200: var(--fhud-rmu-gold-200);
-    --fhud-rmu-alternative-300: var(--fhud-rmu-gold-300);
-    --fhud-rmu-alternative-400: var(--fhud-rmu-gold-400);
-    --fhud-rmu-alternative-500: var(--fhud-rmu-gold-500);
-    --fhud-rmu-alternative-600: var(--fhud-rmu-gold-600);
-    --fhud-rmu-alternative-700: var(--fhud-rmu-gold-700);
-    --fhud-rmu-alternative-800: var(--fhud-rmu-gold-800);
-    --fhud-rmu-alternative-900: var(--fhud-rmu-gold-900);
-
-    --fhud-rmu-alternative-accent: var(--fhud-rmu-gold-accent);
-    --fhud-rmu-alternative-accent-bright: var(--fhud-rmu-gold-accent-bright);
-    --fhud-rmu-alternative-accent-dark: var(--fhud-rmu-gold-accent-dark);
-}
-
-/* ==========================================
-   TIER 3: SEMANTIC TOKENS (DARK THEME)
-   ========================================== */
-
+/* --- GOLD, DARK --- */
 .theme-dark {
-    /* --- Backgrounds --- */
-    --fhud-rmu-bg-base: var(--fhud-rmu-main-900); /* Deepest background (App Window) */
-    --fhud-rmu-bg-panel: var(--fhud-rmu-main-800); /* Elevated elements (Cards, Inputs, Sidebars) */
-    --fhud-rmu-bg-muted: var(--fhud-rmu-neutral-500); /* Disabled elements*/
-    --fhud-rmu-bg-hover: var(--fhud-rmu-main-700); /* Interactive hover states */
-    --fhud-rmu-bg-highlight: var(--fhud-rmu-main-600); /* Selected/Active states */
+    --fhud-rmu-bg-base: #1b1913; /* Deepest background: the bar, trays and panel */
+    --fhud-rmu-bg-panel: #27251b; /* Elevated surfaces: fields, cards, menus */
+    --fhud-rmu-bg-raised: #333024; /* Tiles and rows that sit on the base */
+    --fhud-rmu-bg-muted: #808080; /* Disabled elements */
+    --fhud-rmu-bg-hover: #423e2e; /* Hover on rows, buttons and menu items */
+    --fhud-rmu-bg-highlight: #554d30; /* The pressed state of quiet controls (tabs, chips); accent text is not used on it */
+    --fhud-rmu-text-primary: #f1efea; /* Body text and values */
+    --fhud-rmu-text-secondary: #cfccbf; /* Labels beside controls */
+    --fhud-rmu-text-muted: #aca99a; /* Hints, placeholders, disabled text */
+    --fhud-rmu-text-inverse: #ffffff; /* Text on the status fills */
+    --fhud-rmu-text-on-accent: #ffffff; /* Text and icons on the accent fill */
+    --fhud-rmu-border-subtle: #363326; /* Dividers inside a panel */
+    --fhud-rmu-border-main: #514c38; /* Field and section borders */
+    --fhud-rmu-border-strong: #837954; /* Borders that must be seen (3:1 on the panel) */
+    --fhud-rmu-border-focus: #e5cd6c; /* Focus rings */
+    --fhud-rmu-accent-main: #dac262; /* The hue as text and icons */
+    --fhud-rmu-accent-hover: #e5d180; /* Accent text on hover */
+    --fhud-rmu-fill-accent: #867327; /* The hue as a surface: a chosen segment, a lit toggle */
+    --fhud-rmu-fill-accent-hover: #796720; /* The accent fill on hover */
+    --fhud-rmu-fill-accent-edge: #867327; /* The edge of an accent fill (3:1 on the base) */
+    --fhud-rmu-accent-alternative-main: #5aa4d8; /* The other hue as text and icons (the initiative seal) */
+    --fhud-rmu-accent-alternative-hover: #78b6e3; /* The other hue on hover */
+    --fhud-rmu-range-track: #484432; /* Range track */
+    --fhud-rmu-range-fill: #ceb13b; /* Range fill up to the thumb */
+    --fhud-rmu-color-success: #6bc77a; /* Success text and icons */
+    --fhud-rmu-color-warning: #f0a242; /* Warning text and icons */
+    --fhud-rmu-color-danger: #ef756c; /* Danger text and icons */
 
-    /* --- Text --- */
-    --fhud-rmu-text-primary: var(--fhud-rmu-main-100); /* Main readable text */
-    --fhud-rmu-text-secondary: var(--fhud-rmu-main-200); /* Slightly dimmed text */
-    --fhud-rmu-text-muted: var(--fhud-rmu-main-400); /* Placeholders, hints, disabled text */
-    --fhud-rmu-text-inverse: var(--fhud-rmu-main-900); /* Text placed on top of the accent colour */
+    --fhud-rmu-effect-bg: var(--fhud-rmu-gold-900);
+    --fhud-rmu-effect-border: var(--fhud-rmu-gold-800);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-gold-200);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 30%, var(--fhud-rmu-gold-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, transparent);
 
-    /* --- Borders & Outlines --- */
-    --fhud-rmu-border-main: var(--fhud-rmu-main-700); /* Standard structural borders */
-    --fhud-rmu-border-subtle: var(--fhud-rmu-main-800); /* Dividers inside panels */
-    --fhud-rmu-border-focus: var(--fhud-rmu-main-accent); /* Focus rings (Accent) */
-
-    /* --- Accents & Status --- */
-    --fhud-rmu-accent-main: var(--fhud-rmu-main-accent);
-    --fhud-rmu-accent-hover: var(--fhud-rmu-main-accent-bright);
-
-    --fhud-rmu-accent-alternative-main: var(--fhud-rmu-alternative-accent);
-    --fhud-rmu-accent-alternative-hover: var(--fhud-rmu-alternative-accent-bright);
-
-    --fhud-rmu-color-success: var(--fhud-rmu-success);
-    --fhud-rmu-color-warning: var(--fhud-rmu-warning);
-    --fhud-rmu-color-danger: var(--fhud-rmu-danger);
-
-    /* --- Shadows --- */
     --fhud-rmu-shadow-window: 0 0 10px rgba(0, 0, 0, 0.85);
     --fhud-rmu-shadow-popout: 0 4px 10px rgba(0, 0, 0, 0.5);
     --fhud-rmu-shadow-focus: 0 0 5px var(--fhud-rmu-accent-main);
     --fhud-rmu-shadow-alternative-focus: 0 0 5px var(--fhud-rmu-accent-alternative-main);
 }
 
-/* ==========================================
-   TIER 3: SEMANTIC TOKENS (LIGHT THEME)
-   ========================================== */
-
+/* --- GOLD, LIGHT --- */
 .theme-light {
-    /* --- Backgrounds --- */
-    --fhud-rmu-bg-base: var(--fhud-rmu-main-100);
-    --fhud-rmu-bg-panel: var(--fhud-rmu-neutral-000);
-    --fhud-rmu-bg-muted: var(--fhud-rmu-neutral-400);
-    --fhud-rmu-bg-hover: var(--fhud-rmu-main-200);
-    --fhud-rmu-bg-highlight: var(--fhud-rmu-main-300);
+    --fhud-rmu-bg-base: #f6f5ee;
+    --fhud-rmu-bg-panel: #ffffff;
+    --fhud-rmu-bg-raised: #faf9f5;
+    --fhud-rmu-bg-muted: #999999;
+    --fhud-rmu-bg-hover: #efece1;
+    --fhud-rmu-bg-highlight: #eae4cd;
+    --fhud-rmu-text-primary: #262317;
+    --fhud-rmu-text-secondary: #4e4936;
+    --fhud-rmu-text-muted: #726d5a;
+    --fhud-rmu-text-inverse: #ffffff;
+    --fhud-rmu-text-on-accent: #262317;
+    --fhud-rmu-border-subtle: #ebe9e0;
+    --fhud-rmu-border-main: #d6d2c2;
+    --fhud-rmu-border-strong: #9d936c;
+    --fhud-rmu-border-focus: #a08722;
+    --fhud-rmu-accent-main: #7a681f;
+    --fhud-rmu-accent-hover: #635417;
+    --fhud-rmu-fill-accent: #ddb42c;
+    --fhud-rmu-fill-accent-hover: #cca41e;
+    --fhud-rmu-fill-accent-edge: #a8881e;
+    --fhud-rmu-accent-alternative-main: #256593;
+    --fhud-rmu-accent-alternative-hover: #1d547c;
+    --fhud-rmu-range-track: #e2e0d4;
+    --fhud-rmu-range-fill: #917c27;
+    --fhud-rmu-color-success: #227730;
+    --fhud-rmu-color-warning: #9f5904;
+    --fhud-rmu-color-danger: #bb251b;
 
-    /* --- Text --- */
-    --fhud-rmu-text-primary: var(--fhud-rmu-main-900);
-    --fhud-rmu-text-secondary: var(--fhud-rmu-main-800);
-    --fhud-rmu-text-muted: var(--fhud-rmu-main-600);
-    --fhud-rmu-text-inverse: var(--fhud-rmu-neutral-000);
+    --fhud-rmu-effect-bg: var(--fhud-rmu-gold-800);
+    --fhud-rmu-effect-border: var(--fhud-rmu-gold-900);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-gold-100);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 85%, var(--fhud-rmu-gold-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, var(--fhud-rmu-gold-900));
 
-    /* --- Borders & Outlines --- */
-    --fhud-rmu-border-main: var(--fhud-rmu-main-300);
-    --fhud-rmu-border-subtle: var(--fhud-rmu-main-200);
-    --fhud-rmu-border-focus: var(--fhud-rmu-main-accent-dark);
+    --fhud-rmu-shadow-window: 0 8px 24px rgba(0, 0, 0, 0.15);
+    --fhud-rmu-shadow-popout: 0 4px 12px rgba(0, 0, 0, 0.1);
+    --fhud-rmu-shadow-focus: 0 0 5px var(--fhud-rmu-accent-main);
+    --fhud-rmu-shadow-alternative-focus: 0 0 5px var(--fhud-rmu-accent-alternative-main);
+}
 
-    /* --- Accents & Status --- */
-    --fhud-rmu-accent-main: var(--fhud-rmu-main-accent-dark);
-    --fhud-rmu-accent-hover: var(--fhud-rmu-main-accent);
+/* --- BLUE, DARK --- */
+.theme-dark.fhud-rmu-hue-teal {
+    --fhud-rmu-bg-base: #13181b;
+    --fhud-rmu-bg-panel: #1b2227;
+    --fhud-rmu-bg-raised: #242d33;
+    --fhud-rmu-bg-muted: #808080;
+    --fhud-rmu-bg-hover: #2e3a42;
+    --fhud-rmu-bg-highlight: #304555;
+    --fhud-rmu-text-primary: #eaeef1;
+    --fhud-rmu-text-secondary: #bfc8cf;
+    --fhud-rmu-text-muted: #9aa5ac;
+    --fhud-rmu-text-inverse: #ffffff;
+    --fhud-rmu-text-on-accent: #ffffff;
+    --fhud-rmu-border-subtle: #262f36;
+    --fhud-rmu-border-main: #384751;
+    --fhud-rmu-border-strong: #546f83;
+    --fhud-rmu-border-focus: #6cb2e5;
+    --fhud-rmu-accent-main: #5aa4d8;
+    --fhud-rmu-accent-hover: #78b6e3;
+    --fhud-rmu-fill-accent: #29648e;
+    --fhud-rmu-fill-accent-hover: #225981;
+    --fhud-rmu-fill-accent-edge: #3b91ce;
+    --fhud-rmu-accent-alternative-main: #dac262;
+    --fhud-rmu-accent-alternative-hover: #e5d180;
+    --fhud-rmu-range-track: #323f48;
+    --fhud-rmu-range-fill: #3b91ce;
+    --fhud-rmu-color-success: #6bc77a;
+    --fhud-rmu-color-warning: #f0a242;
+    --fhud-rmu-color-danger: #ef756c;
 
-    --fhud-rmu-accent-alternative-main: var(--fhud-rmu-alternative-accent-dark);
-    --fhud-rmu-accent-alternative-hover: var(--fhud-rmu-alternative-accent);
+    --fhud-rmu-effect-bg: var(--fhud-rmu-teal-900);
+    --fhud-rmu-effect-border: var(--fhud-rmu-teal-800);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-teal-200);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 30%, var(--fhud-rmu-teal-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, transparent);
 
-    --fhud-rmu-color-success: hsl(130, 60%, 35%);
-    --fhud-rmu-color-warning: hsl(33, 100%, 35%);
-    --fhud-rmu-color-danger: hsl(4, 90%, 45%);
+    --fhud-rmu-shadow-window: 0 0 10px rgba(0, 0, 0, 0.85);
+    --fhud-rmu-shadow-popout: 0 4px 10px rgba(0, 0, 0, 0.5);
+    --fhud-rmu-shadow-focus: 0 0 5px var(--fhud-rmu-accent-main);
+    --fhud-rmu-shadow-alternative-focus: 0 0 5px var(--fhud-rmu-accent-alternative-main);
+}
 
-    /* --- Shadows --- */
+/* --- BLUE, LIGHT --- */
+.theme-light.fhud-rmu-hue-teal {
+    --fhud-rmu-bg-base: #eef3f6;
+    --fhud-rmu-bg-panel: #ffffff;
+    --fhud-rmu-bg-raised: #f5f8fa;
+    --fhud-rmu-bg-muted: #999999;
+    --fhud-rmu-bg-hover: #e1e9ef;
+    --fhud-rmu-bg-highlight: #cddeea;
+    --fhud-rmu-text-primary: #172026;
+    --fhud-rmu-text-secondary: #36444e;
+    --fhud-rmu-text-muted: #5a6872;
+    --fhud-rmu-text-inverse: #ffffff;
+    --fhud-rmu-text-on-accent: #ffffff;
+    --fhud-rmu-border-subtle: #e0e6eb;
+    --fhud-rmu-border-main: #c2ced6;
+    --fhud-rmu-border-strong: #6c899d;
+    --fhud-rmu-border-focus: #2577b1;
+    --fhud-rmu-accent-main: #256593;
+    --fhud-rmu-accent-hover: #1d547c;
+    --fhud-rmu-fill-accent: #276591;
+    --fhud-rmu-fill-accent-hover: #20577e;
+    --fhud-rmu-fill-accent-edge: #276591;
+    --fhud-rmu-accent-alternative-main: #7a681f;
+    --fhud-rmu-accent-alternative-hover: #635417;
+    --fhud-rmu-range-track: #d4dce2;
+    --fhud-rmu-range-fill: #2d75a9;
+    --fhud-rmu-color-success: #227730;
+    --fhud-rmu-color-warning: #9f5904;
+    --fhud-rmu-color-danger: #bb251b;
+
+    --fhud-rmu-effect-bg: var(--fhud-rmu-teal-800);
+    --fhud-rmu-effect-border: var(--fhud-rmu-teal-900);
+    --fhud-rmu-effect-glyph: var(--fhud-rmu-teal-100);
+    --fhud-rmu-effect-danger-bg: color-mix(in srgb, var(--fhud-rmu-color-danger) 85%, var(--fhud-rmu-teal-900));
+    --fhud-rmu-effect-danger-border: color-mix(in srgb, var(--fhud-rmu-color-danger) 60%, var(--fhud-rmu-teal-900));
+
     --fhud-rmu-shadow-window: 0 8px 24px rgba(0, 0, 0, 0.15);
     --fhud-rmu-shadow-popout: 0 4px 12px rgba(0, 0, 0, 0.1);
     --fhud-rmu-shadow-focus: 0 0 5px var(--fhud-rmu-accent-main);

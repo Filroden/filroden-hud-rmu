@@ -19,7 +19,7 @@ const SHIPPED_FILES = ["module.json", "main.js", "README.md", "VERSION.md", "LIC
 const SHIPPED_FOLDERS = ["src", "styles", "languages", "templates", "assets"];
 
 /** File types copied from the shipped folders. */
-const SHIPPED_EXTENSIONS = ["js", "json", "css", "hbs", "svg", "md", "html"];
+const SHIPPED_EXTENSIONS = ["js", "json", "css", "hbs", "svg", "md", "html", "woff2", "txt"];
 
 /** Copies each shipped root file that exists. */
 function copyRootFiles() {

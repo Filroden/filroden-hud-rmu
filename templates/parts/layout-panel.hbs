@@ -1,0 +1,57 @@
+{{!--
+    The Layout panel: opened by the bar's Layout button, where a tray opens, and drawn at its
+    normal size whatever the HUD's scale (so the scale slider does not change size under the
+    pointer). Each control applies its change at once. Segmented controls and toggles carry a
+    focus key, so keyboard focus returns to the same control after the panel is drawn again.
+    Hidden while the panel is closed.
+--}}
+{{#*inline "segmented"}}
+    <div class="fhud-rmu-layout-section">
+        <div class="fhud-rmu-section-title"><span class="fhud-rmu-section-name">{{label}}</span></div>
+        <div class="fhud-rmu-segmented" role="group" aria-label="{{label}}">
+            {{#each options}}
+                <button type="button" class="fhud-rmu-segment{{#if active}} active{{/if}}" data-action="setLayout" data-key="{{../key}}" data-value="{{value}}" data-focus-key="{{focusKey}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+            {{/each}}
+        </div>
+    </div>
+{{/inline}}
+<div class="fhud-rmu-layout {{themeClasses}}"{{#if layoutPanel}} aria-label="{{layoutPanel.title}}"{{else}} hidden{{/if}}>
+    {{#with layoutPanel}}
+        <div class="fhud-rmu-tray-head">
+            <span class="fhud-rmu-tray-title">{{title}}</span>
+        </div>
+        <div class="fhud-rmu-layout-body">
+            {{> segmented orientation}}
+            {{> segmented alignment}}
+            <div class="fhud-rmu-layout-section">
+                <div class="fhud-rmu-section-title"><span class="fhud-rmu-section-name">{{components.label}}</span></div>
+                <div class="fhud-rmu-toggles" role="group" aria-label="{{components.label}}">
+                    {{#each components.toggles}}
+                        <button type="button" class="fhud-rmu-toggle{{#if on}} on{{/if}}{{#if squeezed}} squeezed{{/if}}" data-action="toggleComponent" data-component="{{id}}" data-focus-key="{{focusKey}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>
+                    {{/each}}
+                </div>
+                {{#if components.fitNote}}<p class="fhud-rmu-fit-note">{{components.fitNote}}</p>{{/if}}
+            </div>
+            <div class="fhud-rmu-layout-pair">
+                {{> segmented columns}}
+                {{> segmented details}}
+            </div>
+            <div class="fhud-rmu-layout-section">
+                {{> "modules/filroden-hud-rmu/templates/parts/range.hbs" scale}}
+            </div>
+            {{> segmented theme}}
+            {{> segmented hue}}
+            <div class="fhud-rmu-layout-section">
+                <div class="fhud-rmu-section-title"><label class="fhud-rmu-section-name" for="fhud-rmu-condition-icons">{{conditionIcons.label}}</label></div>
+                <select class="fhud-rmu-layout-select" id="fhud-rmu-condition-icons" name="conditionIcons">
+                    {{#each conditionIcons.options}}
+                        <option value="{{value}}"{{#if active}} selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="fhud-rmu-layout-section">
+                <button type="button" class="fhud-rmu-layout-reset" data-action="resetPosition" data-focus-key="reset" data-tooltip="{{reset.tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{reset.label}}</button>
+            </div>
+        </div>
+    {{/with}}
+</div>

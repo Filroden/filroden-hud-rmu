@@ -1,1 +1,9 @@
-{}
+{
+    "FHUD-RMU.Term.ManeuverPenalty": "Manoeuvre penalties",
+    "FHUD-RMU.Term.ArmorBonus": "Armour Bonus",
+    "FHUD-RMU.Term.Specialization": "Specialisation",
+    "FHUD-RMU.Tray.Favorites": "Favourites",
+    "FHUD-RMU.Turn.RestHint": "Click to open the rest dialogue (out of combat only)",
+    "FHUD-RMU.Layout.Alignment.center": "Centre",
+    "FHUD-RMU.Layout.Hue.Name": "Colour"
+}

@@ -1,0 +1,17 @@
+{{!--
+    The turn button: Rest, Initiative, End turn or Waiting, with the initiative chip on one top
+    corner and the action points chip on the other. A state that cannot act keeps its tooltip
+    (which says why) but has no action and is marked disabled for assistive technology.
+--}}
+<div class="fhud-rmu-module fhud-rmu-turn">
+    <button type="button" class="fhud-rmu-seal {{turn.cssClass}}" data-state="{{turn.state}}"{{#if turn.actionable}} data-action="useTurn"{{else}} aria-disabled="true"{{/if}} aria-label="{{turn.label}}" data-tooltip="{{turn.tooltip}}" data-tooltip-class="{{tooltipClass}}">
+        <span class="fhud-rmu-icon fhud-rmu-seal-icon {{turn.icon}}" aria-hidden="true"></span>
+        <span class="fhud-rmu-seal-label">{{turn.label}}</span>
+        {{#with turn.initiative}}
+            <span class="fhud-rmu-badge fhud-rmu-seal-chip initiative" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{text}}</span>
+        {{/with}}
+        {{#with turn.actionPoints}}
+            <span class="fhud-rmu-badge fhud-rmu-seal-chip action-points{{#if spent}} spent{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{text}}</span>
+        {{/with}}
+    </button>
+</div>

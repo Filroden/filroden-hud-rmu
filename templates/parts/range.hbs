@@ -1,0 +1,21 @@
+{{!--
+    A labelled range slider: the name and the current value sit on a line above the slider, so
+    the slider itself can take the full width of its container. Texts arrive already localised.
+
+    Parameters (the slider object passed as the partial's context):
+      name: the input's name, which the HUD reads the value from
+      label: the slider's name
+      value, min, max, step: the slider's value and range
+      display: the value as shown when first drawn (for example "100%"); the HUD keeps it in
+               step as the slider moves
+      fill: how far along the track the value sits, in percent (the track's filled part); the
+            HUD keeps it in step as the slider moves
+      class: optional extra classes for the wrapper
+--}}
+<div class="fhud-rmu-range{{#if class}} {{class}}{{/if}}">
+    <div class="fhud-rmu-range-header">
+        <label class="fhud-rmu-range-label" for="fhud-rmu-range-{{name}}">{{label}}</label>
+        <output class="fhud-rmu-range-value" for="fhud-rmu-range-{{name}}">{{#if display}}{{display}}{{else}}{{value}}{{/if}}</output>
+    </div>
+    <input type="range" class="fhud-rmu-range-input" id="fhud-rmu-range-{{name}}" name="{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}" style="--fhud-rmu-range-progress: {{fill}}%">
+</div>
