@@ -3,9 +3,10 @@
     column and then across (two columns, three past four actions, one in a vertical HUD; the row
     count is worked out from the number of tiles, so it is set inline). With none yet, a dashed
     box says how to add them. The group is where tiles are dropped (data-quick-drop), and a drop
-    marker shows where a dragged tile will land.
+    marker shows where a dragged tile will land. data-fit lets the HUD hide the group while the
+    bar is too big for the screen.
 --}}
-<div class="fhud-rmu-module fhud-rmu-quick cols-{{quick.columns}}{{#if quick.empty}} empty{{/if}}" data-quick-drop role="group" aria-label="{{labels.quick}}" style="--fhud-rmu-quick-columns: {{quick.columns}}; --fhud-rmu-grid-rows: {{quick.rows}}">
+<div class="fhud-rmu-module fhud-rmu-quick cols-{{quick.columns}}{{#if quick.empty}} empty{{/if}}" data-fit="quick" data-quick-drop role="group" aria-label="{{labels.quick}}" style="--fhud-rmu-quick-columns: {{quick.columns}}; --fhud-rmu-grid-rows: {{quick.rows}}">
     {{#if quick.empty}}
         <div class="fhud-rmu-quick-empty">
             <span class="fhud-rmu-icon bolt" aria-hidden="true"></span>

@@ -27,9 +27,10 @@
                 <div class="fhud-rmu-section-title"><span class="fhud-rmu-section-name">{{components.label}}</span></div>
                 <div class="fhud-rmu-toggles" role="group" aria-label="{{components.label}}">
                     {{#each components.toggles}}
-                        <button type="button" class="fhud-rmu-toggle{{#if on}} on{{/if}}" data-action="toggleComponent" data-component="{{id}}" data-focus-key="{{focusKey}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>
+                        <button type="button" class="fhud-rmu-toggle{{#if on}} on{{/if}}{{#if squeezed}} squeezed{{/if}}" data-action="toggleComponent" data-component="{{id}}" data-focus-key="{{focusKey}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>
                     {{/each}}
                 </div>
+                {{#if components.fitNote}}<p class="fhud-rmu-fit-note">{{components.fitNote}}</p>{{/if}}
             </div>
             {{> segmented columns}}
             <div class="fhud-rmu-layout-section">

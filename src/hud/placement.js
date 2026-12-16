@@ -7,7 +7,8 @@
  * - across, from its left edge, its centre or its right edge (the alignment);
  * - a horizontal HUD grows up from its bottom edge in the lower half of the screen, and down
  *   from its top edge in the upper half;
- * - a vertical HUD is centred on the anchor's height.
+ * - a vertical HUD grows down from its top edge, wherever it is, so scaling it, collapsing it
+ *   or turning its components on and off never moves its grip.
  *
  * Everything here is a pure function of plain numbers (no DOM, no Foundry), so it can be
  * checked outside Foundry. Boxes are in CSS pixels of the viewport: { left, top } with a size
@@ -39,16 +40,17 @@ function clamp(value, min, max) {
 }
 
 /**
- * How far down the HUD's height the anchor sits: half way for a vertical HUD, otherwise the
- * bottom edge when the given height is in the lower half of the screen and the top edge when
- * it is in the upper half.
+ * How far down the HUD's height the anchor sits: the top edge for a vertical HUD (its grip is
+ * at the top, and a HUD centred on the anchor would move its grip whenever its height
+ * changed); for a horizontal one, the bottom edge when the given height is in the lower half
+ * of the screen and the top edge when it is in the upper half.
  * @param {string} orientation
  * @param {number} y - A height on screen, in pixels.
  * @param {number} screenHeight
  * @returns {number}
  */
 function verticalFraction(orientation, y, screenHeight) {
-    if (orientation === ORIENTATION.vertical) return HALF;
+    if (orientation === ORIENTATION.vertical) return 0;
     return y > screenHeight * HALF ? 1 : 0;
 }
 

@@ -185,6 +185,8 @@
     "FHUD-RMU.Layout.Component.quick": "Quick actions",
     "FHUD-RMU.Layout.Component.turn": "Turn button",
     "FHUD-RMU.Layout.Component.utilities": "Utilities",
+    "FHUD-RMU.Layout.Fit.Note": "Hidden while there is no room on screen: {parts}. Lower the scale or turn a component off.",
+    "FHUD-RMU.Layout.Fit.portraitStats": "Key numbers",
     "FHUD-RMU.Layout.Columns.Name": "Tray columns",
     "FHUD-RMU.Layout.Scale.Name": "Scale",
     "FHUD-RMU.Layout.Scale.Value": "{value}%",

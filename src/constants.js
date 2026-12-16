@@ -185,6 +185,15 @@ export const COMPONENT = Object.freeze({
  */
 export const QUICK = Object.freeze({ limit: 9, threeColumnsFrom: 5, flag: "quickActions" });
 
+/**
+ * The bar's parts the HUD hides, in this order, while the bar is too wide (horizontal) or too
+ * tall (vertical) for the screen at the user's scale: Utilities, then Quick actions, then the
+ * portrait's key numbers and condition icons. The grip, portrait, rail, turn button and
+ * controls always stay, so the Layout button can always be reached. Each id is the part's
+ * data-fit attribute in the templates.
+ */
+export const FIT_ORDER = Object.freeze(["utilities", "quick", "portraitStats"]);
+
 /** The data type a dragged tile carries, so only the HUD's own drop target accepts it. */
 export const DRAG_TYPE = "application/x-filroden-hud-rmu-tile";
 

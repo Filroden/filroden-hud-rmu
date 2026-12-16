@@ -15,7 +15,7 @@
  * scaled, so its scale slider keeps its size while it is dragged.
  */
 
-import { HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
+import { FIT_ORDER, HUE, I18N_PREFIX, LOG_PREFIX, MODULE_ID, ORIENTATION, TEMPLATE, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
@@ -24,6 +24,7 @@ import { openConditionsTab, useTile, useTurn } from "./actions.js";
 import { createTileContextMenu } from "./context-menu.js";
 import { addQuick, buildQuickView, canBeQuick, isQuickFull, moveQuick, moveQuickTo, normalizeQuickList, quickIdSet, quickIndex, removeQuick } from "./quick-actions.js";
 import { bindQuickDrag } from "./quick-drag.js";
+import { fitBarParts } from "./fit.js";
 import { barParts, buildControls, buildLayoutPanel, rangeFill, scaleText } from "./layout-panel.js";
 import { anchorForHudBox, clampBox, defaultAnchor, hudBoxForAnchor, scaledSize, trayBox } from "./placement.js";
 import { buildPortrait } from "./portrait.js";
@@ -256,6 +257,9 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** Whether the Layout panel is open. Not saved: the panel is closed after a reload. */
     #layoutOpen = false;
+
+    /** The bar parts (FIT_ORDER ids) hidden at the last placement because the bar did not fit. */
+    #fitHidden = [];
 
     /**
      * The scale shown while the Layout panel's slider is being dragged, or null. The slider only
@@ -500,7 +504,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
             ...context,
             parts: barParts(layout),
             controls: buildControls(layout, this.#layoutOpen),
-            layoutPanel: this.#layoutOpen ? buildLayoutPanel(layout, getConditionDisplay()) : null,
+            layoutPanel: this.#layoutOpen ? buildLayoutPanel(layout, getConditionDisplay(), this.#fitHidden) : null,
             themeClasses,
             tooltipClass: TOOLTIP_CLASS,
             hudLabel: game.i18n.localize(`${I18N_PREFIX}.Hud.Label`),
@@ -911,6 +915,8 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         this.element.style.setProperty(SCALE_PROPERTY, String(scale));
         document.documentElement.style.setProperty(TOOLTIP_SCALE_PROPERTY, String(scale));
         const rem = remInPixels();
+        // A drag only moves the bar, so what fits is left as it was at the drag's start.
+        if (!this.#dragBox) this.#fitBar(bar, scale, layout, SCREEN_MARGIN_REM * rem);
         const size = this.#barSize(bar, scale);
         const box = this.#dragBox ?? hudBoxForAnchor({
             anchor: this.#currentAnchor(rem),
@@ -924,6 +930,43 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
         const placing = { hudBox: box, hudSize: size, layout, rem };
         this.#placeBeside(this.element.querySelector(SELECTOR.tray), scale, placing);
         this.#placeBeside(this.element.querySelector(SELECTOR.layout), 1, placing);
+    }
+
+    /**
+     * Hides bar parts, in FIT_ORDER, until the bar fits the screen at its scale: its width in a
+     * horizontal HUD, its height in a vertical one, inside the screen's margins. Every part is
+     * shown again first, so a larger window or a smaller scale brings them back.
+     *
+     * The parts are hidden with a class rather than by drawing the bar again: this runs while
+     * the HUD is placed, before the browser paints, so the bar never shows at a size that does
+     * not fit, and nothing is saved (the user's components are unchanged).
+     * @param {HTMLElement} bar
+     * @param {number} scale
+     * @param {object} layout - From getLayout.
+     * @param {number} margin - Space kept between the HUD and the screen's edges, in pixels.
+     */
+    #fitBar(bar, scale, layout, margin) {
+        const vertical = layout.orientation === ORIENTATION.vertical;
+        const viewport = viewportSize();
+        const room = (vertical ? viewport.height : viewport.width) - 2 * margin;
+        const fits = () => {
+            const size = this.#barSize(bar, scale);
+            return (vertical ? size.height : size.width) <= room;
+        };
+        this.#setFitHidden(fitBarParts(bar, FIT_ORDER, fits));
+    }
+
+    /**
+     * Keeps the list of parts hidden for lack of room, and draws the Layout panel again when it
+     * changes, since the panel names them. While the scale slider is being dragged the panel is
+     * left alone (drawing it again would replace the slider under the pointer); releasing the
+     * slider places the HUD again, which catches up.
+     * @param {Array<string>} hidden - FIT_ORDER ids.
+     */
+    #setFitHidden(hidden) {
+        const changed = hidden.join() !== this.#fitHidden.join();
+        this.#fitHidden = hidden;
+        if (changed && this.#layoutOpen && this.#scalePreview === null) this.#renderParts(PART.layout);
     }
 
     /**

@@ -4,7 +4,8 @@
     PP bar for an actor with power points, then the key numbers and the row of condition icons
     under them; a condition icon's click opens the sheet's Conditions tab). Without the image,
     the level sits beside the name and the name opens the sheet. A collapsed HUD drops the key
-    numbers and conditions (parts.portraitStats). A bar's width is computed from the actor's
+    numbers and conditions (parts.portraitStats), and so does a bar too big for the screen
+    (data-fit). A bar's width is computed from the actor's
     values, so it is set inline.
 --}}
 <div class="fhud-rmu-module fhud-rmu-portrait{{#unless parts.portraitImage}} no-image{{/unless}}">
@@ -44,7 +45,7 @@
     {{/if}}
     {{#if parts.portraitStats}}
         {{#if portrait.showStats}}
-            <div class="fhud-rmu-stats">
+            <div class="fhud-rmu-stats" data-fit="portraitStats">
                 {{#each portrait.stats}}
                     <span class="fhud-rmu-stat {{id}}{{#if danger}} danger{{/if}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{label}} <b>{{value}}</b></span>
                 {{/each}}

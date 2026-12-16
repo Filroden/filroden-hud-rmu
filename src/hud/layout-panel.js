@@ -104,14 +104,39 @@ function segmented(key, values, current, labelOf) {
 }
 
 /**
- * The component toggles, in COMPONENT's order, leaving out parts the HUD does not offer yet.
- * @param {Record<string, boolean>} components
- * @returns {Array<{id: string, label: string, on: boolean, focusKey: string}>}
+ * The component a part hidden for lack of room belongs to (the key numbers are part of the
+ * portrait information), and the name the panel's note gives it.
  */
-function componentToggles(components) {
+const FIT_PART = Object.freeze({
+    utilities: { component: COMPONENT.utilities.id, key: "Layout.Component.utilities" },
+    quick: { component: COMPONENT.quick.id, key: "Layout.Component.quick" },
+    portraitStats: { component: COMPONENT.portraitInfo.id, key: "Layout.Fit.portraitStats" },
+});
+
+/**
+ * The component toggles, in COMPONENT's order, leaving out parts the HUD does not offer yet. A
+ * component the user turned on but the HUD hides for lack of room is marked (squeezed).
+ * @param {Record<string, boolean>} components
+ * @param {Array<string>} fitHidden - Parts hidden for lack of room (FIT_ORDER ids).
+ * @returns {Array<{id: string, label: string, on: boolean, squeezed: boolean, focusKey: string}>}
+ */
+function componentToggles(components, fitHidden) {
+    const squeezed = new Set(fitHidden.map((id) => FIT_PART[id]?.component));
     return Object.values(COMPONENT)
         .filter((component) => component.offered)
-        .map(({ id }) => ({ id, label: text(`Layout.Component.${id}`), on: components[id], focusKey: `component:${id}` }));
+        .map(({ id }) => ({ id, label: text(`Layout.Component.${id}`), on: components[id], squeezed: Boolean(components[id] && squeezed.has(id)), focusKey: `component:${id}` }));
+}
+
+/**
+ * The note under the component toggles naming the parts hidden for lack of room, or "" when
+ * everything fits.
+ * @param {Array<string>} fitHidden - FIT_ORDER ids.
+ * @returns {string}
+ */
+function fitNote(fitHidden) {
+    const names = fitHidden.filter((id) => FIT_PART[id]).map((id) => text(FIT_PART[id].key));
+    if (!names.length) return "";
+    return game.i18n.format(`${I18N_PREFIX}.Layout.Fit.Note`, { parts: names.join(", ") });
 }
 
 /**
@@ -149,17 +174,19 @@ export function rangeFill(value, min, max) {
 
 /**
  * The Layout panel: orientation, alignment, components, tray columns, scale, theme, colour,
- * condition icons and Reset position.
+ * condition icons and Reset position. Components the HUD hides because the bar does not fit the
+ * screen are marked, and a note names them, so a part that vanished does not look broken.
  * @param {object} layout - From getLayout.
  * @param {string} conditionDisplay - The Condition icons choice (CONDITION_DISPLAY).
+ * @param {Array<string>} [fitHidden] - Parts hidden for lack of room (FIT_ORDER ids).
  * @returns {object}
  */
-export function buildLayoutPanel(layout, conditionDisplay) {
+export function buildLayoutPanel(layout, conditionDisplay, fitHidden = []) {
     return {
         title: text("Layout.Title"),
         orientation: segmented("orientation", Object.values(ORIENTATION), layout.orientation, (value) => text(`Layout.Orientation.${value}`)),
         alignment: segmented("alignment", Object.values(ALIGNMENT), layout.alignment, (value) => text(`Layout.Alignment.${value}`)),
-        components: { label: text("Layout.Components.Name"), toggles: componentToggles(layout.components) },
+        components: { label: text("Layout.Components.Name"), toggles: componentToggles(layout.components, fitHidden), fitNote: fitNote(fitHidden) },
         columns: segmented("columns", TRAY_COLUMN_CHOICES, layout.columns, (value) => String(value)),
         scale: scaleSlider(layout.scale),
         theme: segmented("theme", Object.values(THEME_CHOICE), layout.theme, (value) => text(`Layout.Theme.${value}`)),
