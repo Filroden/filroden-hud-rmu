@@ -10,14 +10,21 @@
  * Exporter) is greyed with a tip to update it.
  */
 
-import { I18N_PREFIX, LOG_PREFIX, UTILITY } from "../constants.js";
+import { I18N_PREFIX, LOG_PREFIX, ORIENTATION, UTILITY } from "../constants.js";
 import { buildTooltip } from "../format.js";
+import { getLayout } from "../settings.js";
 
 /** What a utility button shows, beyond working: not installed, not active, or needs an update. */
 const PROBLEM = Object.freeze({ notInstalled: "NotInstalled", notActive: "NotActive", needsUpdate: "NeedsUpdate" });
 
 /** Visage's own setting that limits it to GMs. */
 const VISAGE_GM_ONLY_SETTING = "gmOnlyMode";
+
+/** The HUD's Visage button, whose clicks toggle Visage's Selector rather than count as clicks outside it. */
+const VISAGE_TOGGLE_SELECTOR = `[data-utility="${UTILITY.visage.id}"]`;
+
+/** Space between a horizontal HUD's bar and Visage's Selector above or below it, in pixels. */
+const VISAGE_SELECTOR_GAP = 8;
 
 /** The actor types Complementary Skills works with, when it does not say itself. */
 const COMPLEMENTARY_ACTOR_TYPES = Object.freeze(["Character", "Creature"]);
@@ -209,15 +216,43 @@ export function utilitySettingKeys() {
 }
 
 /**
- * Opens Visage's Gallery (the token's own library) for the token. Without Visage's API, opens
- * the Gallery class it exposes, with the window id its own entry points use, bringing an open
- * one forward rather than opening it twice.
- * @param {Token} token
+ * Where Visage's Selector opens beside the HUD. A horizontal HUD gives it a position above the
+ * bar (below it when the bar is in the top half of the screen), lined up with the Utilities
+ * group's outer edge, so it covers neither the bar nor the group. A vertical HUD gives it an
+ * anchor as wide as the bar and as high as the group, so Visage opens it on the side of the bar
+ * with room, level with the group. Rects are read on screen, so they include the HUD's scale.
+ * @param {HTMLElement|undefined} button - The Visage button that was clicked.
+ * @returns {{position?: object, anchor?: object}} Empty when the button is not in the bar.
  */
-function openVisage(token) {
+function visageSelectorPlace(button) {
+    const group = button?.closest(".fhud-rmu-utilities");
+    const bar = button?.closest(".fhud-rmu-bar");
+    if (!group || !bar) return {};
+    const groupRect = group.getBoundingClientRect();
+    const barRect = bar.getBoundingClientRect();
+    if (getLayout().orientation === ORIENTATION.vertical) {
+        return { anchor: { left: barRect.left, right: barRect.right, top: groupRect.top, bottom: groupRect.bottom } };
+    }
+    const position = {};
+    if (groupRect.left + groupRect.width / 2 > window.innerWidth / 2) position.right = window.innerWidth - groupRect.right;
+    else position.left = groupRect.left;
+    if (barRect.top + barRect.height / 2 > window.innerHeight / 2) position.bottom = window.innerHeight - barRect.top + VISAGE_SELECTOR_GAP;
+    else position.top = barRect.bottom + VISAGE_SELECTOR_GAP;
+    return { position };
+}
+
+/**
+ * Opens Visage's Selector for the token beside the HUD, or closes it when it is open; clicking
+ * the button again toggles it. Without the Selector in Visage's API, opens the Gallery (the
+ * token's own library) through the class Visage exposes, with the window id its own entry points
+ * use, bringing an open one forward rather than opening it twice.
+ * @param {Token} token
+ * @param {HTMLElement} [button] - The Visage button that was clicked.
+ */
+function openVisage(token, button) {
     const api = apiOf(UTILITY.visage);
-    if (typeof api?.openForToken === "function") {
-        api.openForToken(token.document);
+    if (typeof api?.openSelector === "function") {
+        api.openSelector(token, { ...visageSelectorPlace(button), toggleSelector: VISAGE_TOGGLE_SELECTOR });
         return;
     }
     const actor = token.actor;
@@ -308,9 +343,10 @@ const UTILITY_ACTION = Object.freeze({
  * throws: a failure inside another module is logged.
  * @param {string} utilityId
  * @param {Token|null} token
+ * @param {HTMLElement} [button] - The button that was clicked, for a utility that opens beside it.
  * @returns {Promise<void>}
  */
-export async function useUtility(utilityId, token) {
+export async function useUtility(utilityId, token, button) {
     const utility = Object.values(UTILITY).find((entry) => entry.id === utilityId);
     if (!utility || !token) return;
     const problem = problemOf(utility);
@@ -319,7 +355,7 @@ export async function useUtility(utilityId, token) {
         return;
     }
     try {
-        await UTILITY_ACTION[utility.id](token);
+        await UTILITY_ACTION[utility.id](token, button);
     } catch (error) {
         console.error(`${LOG_PREFIX} ${utility.module} failed:`, error);
     }

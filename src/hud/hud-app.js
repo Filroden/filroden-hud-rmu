@@ -1261,7 +1261,7 @@ export class FilrodenHud extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     static async #onUseUtility(_event, target) {
         game.tooltip?.deactivate();
-        await useUtility(target.dataset.utility, this.#token);
+        await useUtility(target.dataset.utility, this.#token, target);
     }
 
     /**
