@@ -531,8 +531,8 @@ function compareListGroups(a, b) {
 
 /**
  * One spell list as a tray group: its known spells by level, its Spell Mastery button, and the
- * tab of its list type. Its count names the list type and the spells known, and how many of
- * them are shown when a filter hides some ("Base list, 2 of 6 known"). Its details, for the
+ * tab of its list type. Its count gives the spells known, and how many of them are shown when
+ * a filter hides some ("2 of 6 known"); the list type is left to the tab. Its details, for the
  * Details panel when the pointer rests on its title, are the list's notes.
  * @param {object} list
  * @param {string} listType - The untranslated list type.
@@ -549,8 +549,8 @@ function toListGroup(list, listType, tiles, actor) {
         tabName: typeName,
         name,
         countLabel: (shown) => (shown === tiles.length
-            ? game.i18n.format(`${I18N_PREFIX}.Section.ListKnown`, { type: typeName, count: tiles.length })
-            : game.i18n.format(`${I18N_PREFIX}.Section.ListShown`, { type: typeName, shown, count: tiles.length })),
+            ? game.i18n.format(`${I18N_PREFIX}.Section.ListKnown`, { count: tiles.length })
+            : game.i18n.format(`${I18N_PREFIX}.Section.ListShown`, { shown, count: tiles.length })),
         action: toListSkillTile(list, listType, actor),
         tiles,
     };

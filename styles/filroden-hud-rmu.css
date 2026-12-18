@@ -1817,7 +1817,9 @@
    moved by its own grip. Like the bar, its frame is only positioned
    (the id selector keeps Foundry's application styles off it) and
    the panel inside carries the look, drawn at the HUD's scale from
-   its top left corner. A fixed size: only the description scrolls.
+   its top left corner. A fixed width; its height fits the content,
+   between a floor and a ceiling, and past the ceiling only the
+   description scrolls.
 =================================================================== */
 
 #filroden-hud-rmu-details.fhud-rmu {
@@ -1845,7 +1847,8 @@
     display: flex;
     flex-direction: column;
     width: 22rem;
-    height: 26rem;
+    min-height: 10rem;
+    max-height: 26rem;
     font-family: var(--fhud-rmu-font-family);
     font-size: var(--fhud-rmu-size-12);
     line-height: var(--fhud-rmu-line-height-heading);
@@ -1922,7 +1925,7 @@
 
 /* The description: enriched HTML from the books' language files or an item's notes. */
 .fhud-rmu-details-text {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     padding: 0.4rem 0.6rem 0.6rem;
