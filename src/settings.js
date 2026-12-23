@@ -3,9 +3,9 @@
  * layout.
  *
  * Every setting is the user's own (client scope). The HUD's layout (where it sits, its
- * orientation and alignment, which parts of the bar show, the tray's columns, the scale, and
- * whether the HUD is collapsed and its tray pinned, and its theme and colour) is kept in one object, so a single value
- * holds every layout choice and a saved layout from an older version fills its missing choices
+ * orientation and alignment, which parts of the bar show, the tray's columns, the scale,
+ * whether the HUD is collapsed and its tray pinned, its theme and colour, and whether it is on the
+ * map or in a window) is kept in one object, so a single value holds every layout choice and a saved layout from an older version fills its missing choices
  * from the defaults. The HUD's own Layout panel changes it; Configure Settings keeps only Show
  * the HUD and Reset position, the way back if the HUD is ever out of reach.
  *
@@ -17,6 +17,7 @@ import {
     COMPONENT,
     CONDITION_DISPLAY,
     DEFAULT_TRAY_COLUMNS,
+    HUD_MODE,
     HUE,
     I18N_PREFIX,
     KEYBINDING,
@@ -42,6 +43,9 @@ const DEFAULT_LAYOUT = Object.freeze({
     collapsed: false,
     pinned: false,
     details: Object.freeze({ open: false, anchor: null }),
+    mode: HUD_MODE.map,
+    touchSize: false,
+    window: null,
 });
 
 /**
@@ -126,13 +130,26 @@ function readDetails(stored) {
 }
 
 /**
+ * The windowed HUD's stored place and size in pixels, or null when it has none that can be used
+ * (it then opens at its first size, in the middle of the screen).
+ * @param {*} stored
+ * @returns {{left: number, top: number, width: number, height: number}|null}
+ */
+function readWindow(stored) {
+    const { left, top, width, height } = stored ?? {};
+    if (![left, top, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+    return { left, top, width, height };
+}
+
+/**
  * A layout object with every choice checked and missing ones filled from the defaults. Kept
  * apart from reading the setting so it can be checked outside Foundry.
  * @param {*} stored - The stored layout, of any age or shape.
  * @returns {{anchor: {x: number, y: number}|null, orientation: string, alignment: string,
  *   theme: string, hue: string, components: Record<string, boolean>, columns: number,
  *   scale: number, collapsed: boolean, pinned: boolean,
- *   details: {open: boolean, anchor: {x: number, y: number}|null}}}
+ *   details: {open: boolean, anchor: {x: number, y: number}|null}, mode: string,
+ *   touchSize: boolean, window: {left: number, top: number, width: number, height: number}|null}}
  */
 export function normalizeLayout(stored) {
     const source = stored && typeof stored === "object" ? stored : {};
@@ -148,6 +165,9 @@ export function normalizeLayout(stored) {
         collapsed: source.collapsed === true,
         pinned: source.pinned === true,
         details: readDetails(source.details),
+        mode: choiceOr(source.mode, HUD_MODE, DEFAULT_LAYOUT.mode),
+        touchSize: source.touchSize === true,
+        window: readWindow(source.window),
     };
 }
 

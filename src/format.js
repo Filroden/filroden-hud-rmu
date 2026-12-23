@@ -106,6 +106,19 @@ export function buildTooltip({ title, value, subtitle, rows = [], note, hint }) 
     return `<div class="fhud-rmu-tooltip-body ${escapeHTML(tooltipThemeClasses)}">${parts.join("")}</div>`;
 }
 
+/** The parts of a tooltip that hold facts: its table and its notes, not its title or hint. */
+const TOOLTIP_FACTS = /<dl class="fhud-rmu-tooltip-rows">.*?<\/dl>|<p class="fhud-rmu-tooltip-note">.*?<\/p>/gsu;
+
+/**
+ * The facts of a tooltip built by buildTooltip, as HTML without its title, subtitle and hint, for
+ * the places that show them without a tooltip (a held tile, where nothing hovers).
+ * @param {string} [html]
+ * @returns {string} "" when it has none.
+ */
+export function tooltipFacts(html = "") {
+    return (html.match(TOOLTIP_FACTS) ?? []).join("");
+}
+
 /**
  * Gives a tile a tooltip that is built the first time it is read, then kept. A tray with
  * thousands of tiles (a high-level caster's spells) then builds only the tooltips of the tiles

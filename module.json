@@ -3,7 +3,7 @@
     "title": "Filroden's HUD for Rolemaster Unified (RMU)",
     "description": "A compact HUD for Rolemaster Unified (RMU) that puts all actions at your fingertips without needing to open the character sheet.",
     "version": "1.0.1",
-    "compatibility": { "minimum": "14", "verified": "14", "maximum": "14" },
+    "compatibility": { "minimum": "14.365", "verified": "14", "maximum": "14" },
     "authors": [{ "name": "Ken Dearman" }],
     "esmodules": ["main.js"],
     "styles": ["styles/filroden-hud-rmu-fonts.css", "styles/filroden-hud-rmu-theme.css", "styles/filroden-hud-rmu.css"],

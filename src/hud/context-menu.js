@@ -5,6 +5,8 @@
  *   - Move earlier and Move later (a quick action in the bar);
  *   - Equip or Unequip, and Open Item, for an element made from one of the actor's items (an
  *     attack tile with a weapon, a magic item's section title in the Items tray).
+ *   - Show details, where the HUD has no room to show them as the pointer rests on a tile (the
+ *     windowed HUD when it is small).
  * An element with no entry that applies (an information-only tile) shows no menu.
  *
  * The menu is Foundry's own ContextMenu, so it behaves like every other right-click menu in
@@ -31,6 +33,7 @@ const MENU_ELEMENT_ID = "context-menu";
 
 /** Font Awesome icons of the menu entries (Foundry ships Font Awesome). */
 const MENU_ICON = Object.freeze({
+    details: '<i class="fa-solid fa-circle-info"></i>',
     addQuick: '<i class="fa-solid fa-bolt"></i>',
     removeQuick: '<i class="fa-solid fa-xmark"></i>',
     earlier: '<i class="fa-solid fa-arrow-up"></i>',
@@ -118,11 +121,41 @@ function quickEntries(hud) {
 }
 
 /**
- * The menu's entries: the quick action entries, then the item entries.
+ * The commands that apply to a tile now, for buttons that stand in for the menu where it cannot
+ * be opened (a tile held with a finger).
+ * @param {object} hud
+ * @param {{dataset: object}} target - The tile, or an object with a copy of its data attributes.
+ * @returns {Array<{label: string, run: () => *}>}
+ */
+export function commandsFor(hud, target) {
+    return tileCommands(hud)
+        .filter((entry) => entry.visible(target))
+        .map((entry) => ({ label: game.i18n.localize(entry.label), run: () => entry.onClick(null, target) }));
+}
+
+/**
+ * The menu's entries: Show details, then the commands.
  * @param {object} hud
  * @returns {Array<object>}
  */
 function menuEntries(hud) {
+    return [
+        {
+            label: `${I18N_PREFIX}.Menu.ShowDetails`,
+            icon: MENU_ICON.details,
+            visible: (target) => hud.offersDetails(target),
+            onClick: (_event, target) => hud.showDetailsOf(target),
+        },
+        ...tileCommands(hud),
+    ];
+}
+
+/**
+ * The entries that act on a tile: the quick action entries, then the item entries.
+ * @param {object} hud
+ * @returns {Array<object>}
+ */
+function tileCommands(hud) {
     return [
         ...quickEntries(hud),
         {

@@ -12,7 +12,6 @@
 
 import { I18N_PREFIX, LOG_PREFIX, ORIENTATION, UTILITY } from "../constants.js";
 import { buildTooltip } from "../format.js";
-import { getLayout } from "../settings.js";
 
 /** What a utility button shows, beyond working: not installed, not active, or needs an update. */
 const PROBLEM = Object.freeze({ notInstalled: "NotInstalled", notActive: "NotActive", needsUpdate: "NeedsUpdate" });
@@ -222,15 +221,16 @@ export function utilitySettingKeys() {
  * anchor as wide as the bar and as high as the group, so Visage opens it on the side of the bar
  * with room, level with the group. Rects are read on screen, so they include the HUD's scale.
  * @param {HTMLElement|undefined} button - The Visage button that was clicked.
+ * @param {string} [orientation] - The bar's orientation.
  * @returns {{position?: object, anchor?: object}} Empty when the button is not in the bar.
  */
-function visageSelectorPlace(button) {
+function visageSelectorPlace(button, orientation) {
     const group = button?.closest(".fhud-rmu-utilities");
     const bar = button?.closest(".fhud-rmu-bar");
     if (!group || !bar) return {};
     const groupRect = group.getBoundingClientRect();
     const barRect = bar.getBoundingClientRect();
-    if (getLayout().orientation === ORIENTATION.vertical) {
+    if (orientation === ORIENTATION.vertical) {
         return { anchor: { left: barRect.left, right: barRect.right, top: groupRect.top, bottom: groupRect.bottom } };
     }
     const position = {};
@@ -247,12 +247,13 @@ function visageSelectorPlace(button) {
  * token's own library) through the class Visage exposes, with the window id its own entry points
  * use, bringing an open one forward rather than opening it twice.
  * @param {Token} token
- * @param {HTMLElement} [button] - The Visage button that was clicked.
+ * @param {{button?: HTMLElement, orientation?: string}} [from] - The Visage button that was clicked,
+ *   and the orientation of the bar it is in.
  */
-function openVisage(token, button) {
+function openVisage(token, { button, orientation } = {}) {
     const api = apiOf(UTILITY.visage);
     if (typeof api?.openSelector === "function") {
-        api.openSelector(token, { ...visageSelectorPlace(button), toggleSelector: VISAGE_TOGGLE_SELECTOR });
+        api.openSelector(token, { ...visageSelectorPlace(button, orientation), toggleSelector: VISAGE_TOGGLE_SELECTOR });
         return;
     }
     const actor = token.actor;
@@ -343,10 +344,11 @@ const UTILITY_ACTION = Object.freeze({
  * throws: a failure inside another module is logged.
  * @param {string} utilityId
  * @param {Token|null} token
- * @param {HTMLElement} [button] - The button that was clicked, for a utility that opens beside it.
+ * @param {{button?: HTMLElement, orientation?: string}} [from] - The button that was clicked and the
+ *   orientation of the bar it is in, for a utility that opens beside it.
  * @returns {Promise<void>}
  */
-export async function useUtility(utilityId, token, button) {
+export async function useUtility(utilityId, token, from) {
     const utility = Object.values(UTILITY).find((entry) => entry.id === utilityId);
     if (!utility || !token) return;
     const problem = problemOf(utility);
@@ -355,7 +357,7 @@ export async function useUtility(utilityId, token, button) {
         return;
     }
     try {
-        await UTILITY_ACTION[utility.id](token, button);
+        await UTILITY_ACTION[utility.id](token, from);
     } catch (error) {
         console.error(`${LOG_PREFIX} ${utility.module} failed:`, error);
     }

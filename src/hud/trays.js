@@ -22,15 +22,19 @@
  * tiles take, so a list reads top to bottom in the first column before it moves on. The number
  * of columns is the user's choice (1, 2 or 3); a page holds ROWS_PER_PAGE rows of them, so a tray
  * keeps the same height whatever its width.
+ *
+ * The windowed HUD draws its trays with buildFlowView instead: every section of the tray (or of
+ * the chosen tab) follows the last, in pages as large as the window allows.
  */
 
-import { CHIP_LIMIT, DEFAULT_TRAY_COLUMNS, I18N_PREFIX, ROWS_PER_PAGE, TRAY, TRAY_FILTER } from "../constants.js";
+import { CHIP_LIMIT, DEFAULT_TRAY_COLUMNS, I18N_PREFIX, QUICK_TRAY_ID, ROWS_PER_PAGE, TRAY, TRAY_FILTER, WINDOW_CHIP_LIMIT } from "../constants.js";
 import { buildTooltip } from "../format.js";
 import { buildAttackSections } from "../rmu/attacks.js";
 import { sharedTerm } from "../rmu/names.js";
 import { buildMiscSections } from "../rmu/resistances.js";
 import { buildSkillCategories } from "../rmu/skills.js";
 import { buildItemSpellGroups, buildSpellGroups } from "../rmu/spells.js";
+import { packSections } from "./window-fit.js";
 
 /** Splits search text into words. */
 const WORD_SEPARATOR = /\s+/u;
@@ -586,4 +590,157 @@ export function buildTrayView(data, state) {
     else if (tray.chosenGroup) view = { ...base, ...chosenGroupView(tray, groups, full) };
     else view = { ...base, ...allGroupsView(groups, state.sectionPages, columns), tabId: null, groupId: null, page: 0 };
     return { ...view, empty: emptyText(view, tray, filters) };
+}
+
+/**
+ * The search results as the one section the windowed HUD pages, or none.
+ * @param {Array<object>} groups - The tray's visible groups.
+ * @param {string} search
+ * @returns {Array<object>}
+ */
+function matchSections(groups, search) {
+    const tiles = searchTiles(groups, search);
+    if (tiles.length === 0) return [];
+    return [{ name: game.i18n.localize(`${I18N_PREFIX}.Tray.Matches`), showDetail: true, tiles }];
+}
+
+/**
+ * Which page of a flowing tray to show, and the group it stands for in the chips or list picker.
+ *
+ * When the chosen group is followed (it was just chosen, or the window changed size) and is not
+ * on the page, its first page is shown. When the user turned the page, the page stays and its
+ * first group becomes the chosen one.
+ * @param {Array<Array<{group: object}>>} pages - From packSections.
+ * @param {object} asked
+ * @param {number} asked.page
+ * @param {string|null} asked.groupId
+ * @param {boolean} asked.follow
+ * @returns {{page: number, groupId: string|null}}
+ */
+function flowPlace(pages, { page, groupId, follow }) {
+    const current = Math.min(Math.max(0, page), Math.max(0, pages.length - 1));
+    const holds = (index) => Boolean(pages[index]?.some((entry) => entry.group.id === groupId));
+    if (follow && holds(current)) return { page: current, groupId };
+    const first = follow ? pages.findIndex((_page, index) => holds(index)) : -1;
+    if (first !== -1) return { page: first, groupId };
+    return { page: current, groupId: pages[current]?.[0]?.group.id ?? null };
+}
+
+/**
+ * The pager of a tray that turns its pages as a whole.
+ * @param {number} page
+ * @param {number} pages
+ * @returns {{label: string, hasPrevious: boolean, hasNext: boolean}|null} Null for a single page.
+ */
+function flowPager(page, pages) {
+    if (pages < 2) return null;
+    return {
+        label: game.i18n.format(`${I18N_PREFIX}.Tray.Page`, { page: page + 1, pages }),
+        hasPrevious: page > 0,
+        hasNext: page < pages - 1,
+    };
+}
+
+/**
+ * One page of a flowing tray as the template's sections. A section that goes on from the page
+ * before says so in its title.
+ * @param {Array<{group: object, tiles: Array<object>, continued: boolean}>} page - From packSections.
+ * @param {number} columns
+ * @returns {Array<object>}
+ */
+function flowSections(page, columns) {
+    return page.map(({ group, tiles, continued }) => {
+        const name = continued ? game.i18n.format(`${I18N_PREFIX}.Tray.Continued`, { name: group.name }) : group.name;
+        return sectionOf({ ...group, name, tiles }, countText(group, group.tiles.length), columns);
+    });
+}
+
+/**
+ * How the user goes to a group of a flowing tray: chips, or one drop-down when there are more
+ * groups than fit as chips or the window has no room for chips.
+ * @param {object} tray - The tray's definition from TRAY.
+ * @param {Array<object>} groups - The tab's groups.
+ * @param {string|null} groupId - The chosen group.
+ * @param {boolean} picker - Whether to always use the drop-down.
+ * @returns {{chips: Array<object>, picker: object|null}}
+ */
+function flowNavigation(tray, groups, groupId, picker) {
+    if (!tray.chosenGroup || groups.length < 2) return { chips: [], picker: null };
+    const options = groups.map((group) => ({ id: group.id, name: group.name, count: group.tiles.length, active: group.id === groupId }));
+    if (!picker && groups.length <= WINDOW_CHIP_LIMIT) return { chips: options, picker: null };
+    return { chips: [], picker: { label: game.i18n.localize(`${I18N_PREFIX}.${tray.pickerKey ?? "Tray.ChooseList"}`), options } };
+}
+
+/**
+ * The open tray as the windowed HUD draws it: every section of the tray, or of its chosen tab,
+ * one after another in pages that fill the window. The tab, group and page actually shown are
+ * returned, as buildTrayView does.
+ * @param {object|null} data - From buildTrayData.
+ * @param {object} state - As for buildTrayView, without columns, sectionPages and pinned.
+ * @param {boolean} state.follow - Whether to go to the chosen group's page (see flowPlace).
+ * @param {boolean} state.usePicker - Whether to use a drop-down in place of chips.
+ * @param {{height: number, columns: number, size: object}} state.fit - See packSections.
+ * @returns {object|null} Null when no tray is open.
+ */
+export function buildFlowView(data, state) {
+    const tray = trayDefinition(state.trayId);
+    if (!tray) return null;
+    const { columns } = state.fit;
+    const groups = visibleGroups(data, tray, state.filters);
+    const searching = Boolean(tray.searchable && searchWords(state.search).length);
+    const tab = chosenTab(tray, groups, state.tabId);
+    const pages = packSections(searching ? matchSections(groups, state.search) : tab.groups, state.fit);
+    const chosen = tray.chosenGroup && !searching ? (chosenGroup(tab.groups, state.groupId)?.id ?? null) : null;
+    const place = flowPlace(pages, { page: state.page, groupId: chosen, follow: state.follow || searching });
+    const groupId = tray.chosenGroup && !searching ? place.groupId : state.groupId;
+    const view = {
+        id: tray.id,
+        title: trayName(tray),
+        searching,
+        columns,
+        flow: true,
+        ...headView(tray, state),
+        pin: null,
+        tabs: searching ? [] : tab.tabs,
+        ...(searching ? { chips: [], picker: null } : flowNavigation(tray, tab.groups, groupId, state.usePicker)),
+        sections: flowSections(pages[place.page] ?? [], columns),
+        pager: flowPager(place.page, pages.length),
+        empty: searching && pages.length === 0 ? game.i18n.localize(`${I18N_PREFIX}.Tray.NoMatches`) : null,
+        tabId: searching ? (state.tabId ?? null) : tab.tabId,
+        groupId,
+        page: place.page,
+        sectionPages: {},
+    };
+    return { ...view, empty: emptyText(view, tray, state.filters) };
+}
+
+/**
+ * The quick actions as a tray of the windowed HUD, for the arrangements whose bar has no room for
+ * them.
+ * @param {{tiles: Array<object>}} quick - From buildQuickView.
+ * @param {{page: number, fit: object}} state
+ * @param {{title: string, empty: string}} texts - Localised texts.
+ * @returns {object}
+ */
+export function buildQuickTray(quick, { page, fit }, texts) {
+    const pages = packSections([{ name: "", tiles: quick.tiles }], fit);
+    const place = flowPlace(pages, { page, groupId: null, follow: false });
+    return {
+        ...messageTray(quick.tiles.length ? null : texts.empty),
+        id: QUICK_TRAY_ID,
+        title: texts.title,
+        columns: fit.columns,
+        sections: flowSections(pages[place.page] ?? [], fit.columns),
+        pager: flowPager(place.page, pages.length),
+        page: place.page,
+    };
+}
+
+/**
+ * A tray of the windowed HUD with nothing but a message.
+ * @param {string|null} empty - The message.
+ * @returns {object}
+ */
+export function messageTray(empty) {
+    return { id: null, title: "", columns: 1, flow: true, search: null, filters: [], pin: null, tabs: [], chips: [], picker: null, sections: [], pager: null, empty, tabId: null, groupId: null, page: 0, sectionPages: {} };
 }

@@ -1502,7 +1502,7 @@
     padding: var(--fhud-rmu-size-6);
 }
 
-/* Two short choices side by side (Tray columns and Details panel), so the panel stays short. */
+/* Two short choices side by side (Tray columns and Details panel, Scale and Colour), so the panel stays short. */
 .fhud-rmu-layout-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1990,6 +1990,559 @@
 
 .fhud-rmu .fhud-rmu-details-none {
     color: var(--fhud-rmu-text-muted);
+}
+
+/* ===================================================================
+   --- THE HUD IN A WINDOW ---
+   An ordinary Foundry window (hud-window.js). Its content is a grid
+   of areas: the bar, the tray, the details and the Layout panel,
+   which takes the tray's place. The HUD sets a class for the
+   arrangement the window's size gives (see window-fit.js):
+     wide      bar | tray | details
+     column    bar | tray over details
+     compact   portrait and turn, then tabs, then the tray
+     low       tabs | tray | portrait and turn
+   The content is zoomed to the user's scale, so it keeps filling the
+   window. The bar keeps the vertical HUD's look (the window has the
+   vertical class); what follows is only what differs in a window.
+=================================================================== */
+
+.fhud-rmu-window:not(.minimized) {
+    min-width: 360px;
+    min-height: 300px;
+}
+
+/* Without this, a browser takes a finger's drag for scrolling and ends the move or resize at once. */
+.fhud-rmu-window > :is(.window-header, .window-resize-handle) {
+    touch-action: none;
+}
+
+.fhud-rmu-window .window-content {
+    position: relative;
+    display: grid;
+    gap: var(--fhud-rmu-size-6);
+    min-height: 0;
+    padding: var(--fhud-rmu-size-6);
+    overflow: hidden;
+    font-size: var(--fhud-rmu-size-12);
+    background: var(--fhud-rmu-bg-base);
+}
+
+.fhud-rmu-window.minimized .window-content {
+    display: none;
+}
+
+.fhud-rmu-window.arrange-wide .window-content {
+    grid-template: "bar tray details" minmax(0, 1fr) / 13rem minmax(0, 1fr) 18.75rem;
+}
+
+.fhud-rmu-window.arrange-wide.no-details .window-content {
+    grid-template: "bar tray" minmax(0, 1fr) / 13rem minmax(0, 1fr);
+}
+
+.fhud-rmu-window.arrange-column .window-content {
+    grid-template: "bar tray" minmax(0, 1fr) "bar details" clamp(7.5rem, 27%, 16.25rem) / 12.5rem minmax(0, 1fr);
+}
+
+.fhud-rmu-window.arrange-column.no-details .window-content {
+    grid-template: "bar tray" minmax(0, 1fr) / 12.5rem minmax(0, 1fr);
+}
+
+.fhud-rmu-window.arrange-compact .window-content {
+    grid-template: "head" auto "tabs" auto "tray" minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.fhud-rmu-window.arrange-low .window-content {
+    grid-template: "tabs tray head" minmax(0, 1fr) / 3.25rem minmax(0, 1fr) 11.25rem;
+}
+
+/* The areas lie in the window rather than float over the map: no shadow, blur or scale of their own. */
+.fhud-rmu-window :is(.fhud-rmu-bar, .fhud-rmu-tray, .fhud-rmu-layout) {
+    position: relative;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    scale: none;
+}
+
+.fhud-rmu-window :is(.fhud-rmu-button, .fhud-rmu-tile, .fhud-rmu-chip, .fhud-rmu-tab, .fhud-rmu-seal, .fhud-rmu-toggle, .fhud-rmu-segment) {
+    touch-action: manipulation;
+}
+
+/* --- THE BAR, AS A COLUMN --- */
+.fhud-rmu-window.vertical .fhud-rmu-bar {
+    grid-area: bar;
+    gap: var(--fhud-rmu-size-6);
+    width: auto;
+    /* In a window too low for its parts the bar scrolls; the padding keeps the turn button's chips inside it. */
+    margin-inline: -0.3rem;
+    padding: 0 0.3rem;
+    overflow: hidden auto;
+    background: none;
+    border: none;
+    border-radius: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
+}
+
+.fhud-rmu-window .fhud-rmu-bar > .fhud-rmu-module {
+    flex: none;
+}
+
+/* The quick actions take what the other parts leave, and scroll in it. */
+.fhud-rmu-window.vertical .fhud-rmu-bar > .fhud-rmu-quick {
+    flex: 0 1 auto;
+    align-content: start;
+    min-height: 3rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
+}
+
+.fhud-rmu-window-foot {
+    display: flex;
+    flex: none;
+    gap: var(--fhud-rmu-size-2);
+    margin-block-start: auto;
+}
+
+.fhud-rmu-window.vertical .fhud-rmu-window-foot .fhud-rmu-utilities {
+    flex: 1;
+}
+
+.fhud-rmu-window.vertical .fhud-rmu-window-foot .fhud-rmu-controls {
+    flex: none;
+    align-items: center;
+    margin-inline-start: auto;
+}
+
+/* --- THE BAR, AS A HEADER AND TABS --- */
+.fhud-rmu-window:is(.arrange-compact, .arrange-low) .fhud-rmu-bar {
+    display: contents;
+}
+
+.fhud-rmu-window-head {
+    grid-area: head;
+    display: flex;
+    gap: var(--fhud-rmu-size-6);
+    min-width: 0;
+    font-family: var(--fhud-rmu-font-family);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    user-select: none;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-window-head:empty {
+    display: none;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-window-head {
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-portrait {
+    flex: 1;
+    min-width: 0;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-conditions {
+    grid-template-columns: repeat(auto-fit, var(--fhud-rmu-condition-size));
+    flex: 1 1 100%;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-turn {
+    flex: none;
+    width: 5.75rem;
+}
+
+.fhud-rmu-window.arrange-compact .fhud-rmu-seal {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: var(--fhud-rmu-size-10);
+}
+
+.fhud-rmu-window-tabs {
+    grid-area: tabs;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--fhud-rmu-size-2);
+    min-width: 0;
+    font-family: var(--fhud-rmu-font-family);
+    color: var(--fhud-rmu-text-primary);
+    user-select: none;
+}
+
+.fhud-rmu-window .fhud-rmu-window-tabs .fhud-rmu-button {
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 2.9rem;
+    padding: 0.2rem 0;
+    font-size: 0.6875rem;
+}
+
+.fhud-rmu-window-tabs .fhud-rmu-button-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-window-tabs {
+    grid-auto-columns: auto;
+    grid-auto-rows: minmax(2.2rem, 1fr);
+    grid-auto-flow: row;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-window-tabs .fhud-rmu-button {
+    min-height: 0;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-window-tabs .fhud-rmu-button-label {
+    display: none;
+}
+
+/* --- THE TRAY ---
+   Rows have fixed sizes (the --fhud-rmu-flow-* variables, set by the
+   HUD from the sizes it counts with), so a page holds what was
+   counted. In a window too low for a title and two rows, the tray
+   scrolls instead of cutting them off. */
+.fhud-rmu-window .fhud-rmu-tray {
+    grid-area: tray;
+    gap: var(--fhud-rmu-size-6);
+    padding: var(--fhud-rmu-size-6);
+    overflow: hidden auto;
+    background: color-mix(in srgb, var(--fhud-rmu-bg-panel) 55%, var(--fhud-rmu-bg-base));
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
+}
+
+.fhud-rmu-window .fhud-rmu-tray > * {
+    flex: none;
+}
+
+.fhud-rmu-window .fhud-rmu-tray :is(.fhud-rmu-tray-head, .fhud-rmu-picker, .fhud-rmu-chips) {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.fhud-rmu-window .fhud-rmu-tray-head {
+    flex-wrap: wrap;
+}
+
+/* A tray with nothing to head (a message) leaves the message the whole tray. */
+.fhud-rmu-window .fhud-rmu-tray-head:not(:has(.fhud-rmu-search, .fhud-rmu-tray-title:not(:empty))) {
+    display: none;
+}
+
+.fhud-rmu-window .fhud-rmu-tabs {
+    margin: 0;
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body {
+    flex: 1 0 var(--fhud-rmu-flow-page);
+    height: 0;
+    min-height: var(--fhud-rmu-flow-page);
+    padding: 0;
+    overflow: hidden;
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body .fhud-rmu-section-title {
+    height: var(--fhud-rmu-flow-title);
+    padding: 0 0.1rem;
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body .fhud-rmu-section-title:has(.fhud-rmu-section-action) {
+    height: var(--fhud-rmu-flow-actionTitle);
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body .fhud-rmu-grid {
+    grid-template-rows: repeat(var(--fhud-rmu-grid-rows, 1), var(--fhud-rmu-flow-tile));
+    gap: var(--fhud-rmu-flow-gap);
+    margin-block-end: var(--fhud-rmu-flow-gap);
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body .fhud-rmu-grid.details {
+    grid-template-rows: repeat(var(--fhud-rmu-grid-rows, 1), var(--fhud-rmu-flow-detailTile));
+}
+
+.fhud-rmu-window .fhud-rmu-tray-body .fhud-rmu-tile {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.fhud-rmu-window .fhud-rmu-tray.searching .fhud-rmu-tile-detail {
+    display: block;
+}
+
+/* The chosen chip keeps its weight, so choosing one never moves the chips to another number of rows. */
+.fhud-rmu-window .fhud-rmu-chip.active {
+    font-weight: 400;
+}
+
+/* The pager keeps its place on a tray of one page, so the page's height does not depend on it. */
+.fhud-rmu-window .fhud-rmu-tray > .fhud-rmu-pager {
+    height: var(--fhud-rmu-flow-pager);
+    padding: 0;
+    font-size: var(--fhud-rmu-size-12);
+}
+
+.fhud-rmu-window .fhud-rmu-empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-size: var(--fhud-rmu-size-14);
+}
+
+/* The tray's controls share one row in a low window. */
+.fhud-rmu-window.arrange-low .fhud-rmu-tray {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--fhud-rmu-flow-page), 1fr) auto;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-tray[hidden] {
+    display: none;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-tray > :is(.fhud-rmu-tray-body, .fhud-rmu-pager, .fhud-rmu-tray-head:nth-last-child(3)) {
+    grid-column: 1 / -1;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-tray > :is(.fhud-rmu-picker, .fhud-rmu-tabs):nth-last-child(3):nth-child(2) {
+    grid-column: span 2;
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-tray-body {
+    height: auto;
+}
+
+/* The tile whose details are held open, and a tile under a finger that is still being held. */
+.fhud-rmu-window .fhud-rmu-tile.shown {
+    border-color: var(--fhud-rmu-accent-main);
+}
+
+.fhud-rmu-window .fhud-rmu-tile.holding {
+    background: var(--fhud-rmu-bg-highlight);
+}
+
+/* --- THE DETAILS AREA --- */
+.fhud-rmu-window-details {
+    position: relative;
+    grid-area: details;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-12);
+    line-height: var(--fhud-rmu-line-height-heading);
+    color: var(--fhud-rmu-text-primary);
+    background: var(--fhud-rmu-bg-panel);
+    border: 1px solid var(--fhud-rmu-border-main);
+    border-radius: var(--fhud-rmu-radius-large);
+}
+
+.fhud-rmu-window-details[hidden] {
+    display: none;
+}
+
+/* Over the tray, from the bottom of a compact window or the end of a low one. */
+.fhud-rmu-window-details.sheet {
+    position: absolute;
+    inset: auto var(--fhud-rmu-size-6) var(--fhud-rmu-size-6);
+    z-index: 5;
+    max-height: 78%;
+    box-shadow: var(--fhud-rmu-shadow-popout);
+}
+
+.fhud-rmu-window.arrange-low .fhud-rmu-window-details.sheet {
+    inset-block-start: var(--fhud-rmu-size-6);
+    inset-inline-start: auto;
+    width: min(26rem, 60%);
+    max-height: none;
+}
+
+.fhud-rmu .fhud-rmu-button.fhud-rmu-window-details-close {
+    position: absolute;
+    inset-block-start: 0.25rem;
+    inset-inline-end: 0.25rem;
+}
+
+.fhud-rmu-window-details-close + .fhud-rmu-details-name {
+    padding-inline-end: 3rem;
+}
+
+.fhud-rmu-window-commands {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--fhud-rmu-size-6);
+    padding: var(--fhud-rmu-size-6);
+    border-block-start: 1px solid var(--fhud-rmu-border-subtle);
+}
+
+.fhud-rmu .fhud-rmu-window-commands .fhud-rmu-toggle {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+/* The facts a tooltip would show. */
+.fhud-rmu .fhud-rmu-details-facts .fhud-rmu-tooltip-rows {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.1rem 0.75rem;
+    margin: 0 0 0.5rem;
+}
+
+.fhud-rmu .fhud-rmu-details-facts :is(dt, dd) {
+    display: block;
+    margin: 0;
+    text-shadow: none;
+}
+
+.fhud-rmu .fhud-rmu-details-facts dt {
+    color: var(--fhud-rmu-text-muted);
+}
+
+.fhud-rmu .fhud-rmu-details-facts dd {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    color: var(--fhud-rmu-text-primary);
+}
+
+/* --- THE LAYOUT PANEL --- */
+.fhud-rmu-window .fhud-rmu-layout {
+    grid-area: tray;
+    background: color-mix(in srgb, var(--fhud-rmu-bg-panel) 55%, var(--fhud-rmu-bg-base));
+}
+
+.fhud-rmu-window .fhud-rmu-layout-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+    gap: 0.75rem 1.1rem;
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
+}
+
+/* The window's own columns place the choices the map's panel pairs. */
+.fhud-rmu-window .fhud-rmu-layout-pair {
+    display: contents;
+}
+
+.fhud-rmu-window .fhud-rmu-layout-utilities {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: var(--fhud-rmu-size-6);
+}
+
+.fhud-rmu .fhud-rmu-layout-utilities .fhud-rmu-toggle {
+    flex: 1 1 8rem;
+    gap: 0.4rem;
+}
+
+.fhud-rmu .fhud-rmu-layout-utilities .fhud-rmu-toggle.missing {
+    cursor: help;
+    opacity: 0.5;
+}
+
+.fhud-rmu-toggle-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- TOUCH SIZE ---
+   Every control at least 2.75rem (44 pixels) high, with more space
+   between them and larger text. */
+.fhud-rmu-window.touch :is(.fhud-rmu-bar, .fhud-rmu-tray, .fhud-rmu-layout, .fhud-rmu-window-details) {
+    font-size: 0.875rem;
+}
+
+.fhud-rmu-window.touch :is(.fhud-rmu-button, .fhud-rmu-tab, .fhud-rmu-segment, .fhud-rmu-toggle, .fhud-rmu-chip, .fhud-rmu-picker-select, .fhud-rmu-layout-select, .fhud-rmu-section-action, .fhud-rmu-search, .fhud-rmu-button.fhud-rmu-small, .fhud-rmu-button.fhud-rmu-utility.fhud-rmu-small, .fhud-rmu-control) {
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+}
+
+.fhud-rmu-window.touch :is(.fhud-rmu-button.fhud-rmu-small, .fhud-rmu-control.fhud-rmu-button) {
+    min-width: 2.75rem;
+}
+
+.fhud-rmu-window.touch .fhud-rmu-bar .fhud-rmu-window-tabs .fhud-rmu-button {
+    font-size: 0.6875rem;
+}
+
+/* A row of tabs in a narrow window has room for the names only. */
+.fhud-rmu-window.touch:is(.arrange-compact, .arrange-low) .fhud-rmu-tab {
+    padding-inline: 0.1rem;
+    font-size: 0.8125rem;
+}
+
+.fhud-rmu-window.touch:is(.arrange-compact, .arrange-low) .fhud-rmu-tab .fhud-rmu-count {
+    display: none;
+}
+
+.fhud-rmu-window.touch.arrange-low .fhud-rmu-window-tabs {
+    grid-auto-rows: minmax(2.75rem, 1fr);
+}
+
+/* In the bar's column, the buttons for the other modules wrap to a second row. */
+.fhud-rmu-window.touch .fhud-rmu-window-foot {
+    flex-wrap: wrap;
+}
+
+.fhud-rmu-window.touch .fhud-rmu-bar .fhud-rmu-tile {
+    min-height: 2.75rem;
+}
+
+.fhud-rmu-window.touch .fhud-rmu-quick,
+.fhud-rmu-window.touch .fhud-rmu-chips,
+.fhud-rmu-window.touch .fhud-rmu-toggles {
+    gap: var(--fhud-rmu-flow-gap);
+}
+
+.fhud-rmu-window.touch .fhud-rmu-seal {
+    min-height: 3rem;
+}
+
+/* A smaller text size makes some tablets zoom the page in when the box is tapped. */
+.fhud-rmu-window.touch .fhud-rmu-search-input {
+    font-size: 1rem;
+}
+
+.fhud-rmu-window.touch .fhud-rmu-tray > .fhud-rmu-pager {
+    gap: 0.75rem;
+}
+
+.fhud-rmu-window.touch .fhud-rmu-pager .fhud-rmu-button {
+    min-width: 4.5rem;
+    background: var(--fhud-rmu-bg-panel);
+}
+
+.fhud-rmu-window.touch .fhud-rmu-range-input {
+    --fhud-rmu-range-thumb: 1.75rem;
+    height: 2.75rem;
 }
 
 /* ===================================================================

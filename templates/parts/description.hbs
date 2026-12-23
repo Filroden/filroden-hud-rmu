@@ -1,0 +1,13 @@
+{{!--
+    A tile's name, subtitle and description, as the Details panel and the windowed HUD's details
+    area show them. The description is enriched HTML and scrolls on its own when it is long. facts,
+    where given, is the table and notes of the tile's tooltip (already escaped), shown before it.
+--}}
+<div class="fhud-rmu-details-name">
+    <h4 class="fhud-rmu-details-heading">{{name}}</h4>
+    {{#if subtitle}}<p class="fhud-rmu-details-subtitle">{{subtitle}}</p>{{/if}}
+</div>
+<div class="fhud-rmu-details-text" tabindex="0">
+    {{#if facts}}<div class="fhud-rmu-details-facts">{{{facts}}}</div>{{/if}}
+    {{#if none}}<p class="fhud-rmu-details-none">{{none}}</p>{{else}}{{{html}}}{{/if}}
+</div>

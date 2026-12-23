@@ -1,0 +1,38 @@
+{{!--
+    The windowed HUD's bar, in one of two forms. With room, a column: the portrait, the turn
+    button, the Actions rail, the quick actions, then the utilities and Layout. In a small window
+    (narrow), a short header with the portrait and turn button, and a row or column of tabs: Quick,
+    one for each tray, and More, which opens the utilities and layout choices. The stylesheet
+    places the header and the tabs apart from each other, around the tray.
+--}}
+<div class="fhud-rmu-bar {{themeClasses}}">
+    {{#if windowed.narrow}}
+        <div class="fhud-rmu-window-head">
+            {{#if parts.portrait}}{{#if portrait}}{{> "modules/filroden-hud-rmu/templates/parts/portrait.hbs"}}{{/if}}{{/if}}
+            {{#if parts.turn}}{{#if turn}}{{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}{{/if}}{{/if}}
+        </div>
+        <div class="fhud-rmu-window-tabs" role="toolbar" aria-label="{{railLabel}}">
+            {{#each windowed.tabs}}
+                <button type="button" class="fhud-rmu-button{{#if active}} active{{/if}}" data-action="toggleTray" data-tray="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{name}}">
+                    <span class="fhud-rmu-icon {{icon}}" aria-hidden="true"></span>
+                    <span class="fhud-rmu-button-label">{{name}}</span>
+                </button>
+            {{/each}}
+            {{#with controls.layout}}
+                <button type="button" class="fhud-rmu-button{{#if active}} active{{/if}}" data-action="toggleLayout" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{@root.windowed.more}}">
+                    <span class="fhud-rmu-icon tune" aria-hidden="true"></span>
+                    <span class="fhud-rmu-button-label">{{@root.windowed.more}}</span>
+                </button>
+            {{/with}}
+        </div>
+    {{else}}
+        {{#if parts.portrait}}{{#if portrait}}{{> "modules/filroden-hud-rmu/templates/parts/portrait.hbs"}}{{/if}}{{/if}}
+        {{#if parts.turn}}{{#if turn}}{{> "modules/filroden-hud-rmu/templates/parts/turn.hbs"}}{{/if}}{{/if}}
+        {{#if rail.length}}{{> "modules/filroden-hud-rmu/templates/parts/rail.hbs"}}{{/if}}
+        {{#if parts.quick}}{{#if quick}}{{> "modules/filroden-hud-rmu/templates/parts/quick.hbs"}}{{/if}}{{/if}}
+        <div class="fhud-rmu-window-foot">
+            {{#if parts.utilities}}{{#if utilities.length}}{{> "modules/filroden-hud-rmu/templates/parts/utilities.hbs"}}{{/if}}{{/if}}
+            {{> "modules/filroden-hud-rmu/templates/parts/controls.hbs"}}
+        </div>
+    {{/if}}
+</div>
