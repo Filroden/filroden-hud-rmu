@@ -519,7 +519,8 @@ export class HudWindow extends HudBase {
     async #show(element, held) {
         const request = ++this.#request;
         this._cancelHover();
-        game.tooltip?.deactivate();
+        // Held details carry the tooltip's facts; details at rest leave the tooltip open beside them.
+        if (held) game.tooltip?.deactivate();
         const source = { dataset: { ...element.dataset } };
         const details = this._detailsOf(element);
         const title = details?.title ?? this._tileOf(element)?.name ?? element.innerText;
