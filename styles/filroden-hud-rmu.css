@@ -2007,12 +2007,13 @@
    vertical class); what follows is only what differs in a window.
 =================================================================== */
 
+/* The smallest size at which everything fits; it grows with a scale above 100%, up to the screen. */
 .fhud-rmu-window:not(.minimized) {
-    min-width: 360px;
-    min-height: 300px;
+    min-width: min(22.5rem * var(--fhud-rmu-window-least, 1), 100vw);
+    min-height: min(25rem * var(--fhud-rmu-window-least, 1), 100vh);
 }
 
-/* In a browser window of its own, that window's size is the only one there is. */
+/* In a browser window of its own, that window's size is the only one there is: below the smallest size, its content scrolls. */
 .fhud-rmu-window.own-page:not(.minimized) {
     min-width: 0;
     min-height: 0;
@@ -2040,7 +2041,7 @@
 
 /* The short message of a detached window, over its lower edge. Empty while there is none. */
 .fhud-rmu-window-message {
-    position: absolute;
+    position: fixed;
     inset: auto var(--fhud-rmu-size-12) var(--fhud-rmu-size-12);
     z-index: 8;
     width: fit-content;
@@ -2080,11 +2081,18 @@
 }
 
 .fhud-rmu-window.arrange-compact .window-content {
-    grid-template: "head" auto "tabs" auto "tray" minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: "head" auto "tabs" auto "tray" minmax(13rem, 1fr) / minmax(14rem, 1fr);
 }
 
 .fhud-rmu-window.arrange-low .window-content {
-    grid-template: "tabs tray head" minmax(0, 1fr) / 3.25rem minmax(0, 1fr) 11.25rem;
+    grid-template: "tabs tray head" minmax(13rem, 1fr) / 3.25rem minmax(13rem, 1fr) 11.25rem;
+}
+
+/* A window too small for its areas scrolls, so none is squeezed or drawn over another. */
+.fhud-rmu-window:is(.arrange-compact, .arrange-low) .window-content {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fhud-rmu-border-strong) transparent;
 }
 
 /* The areas lie in the window rather than float over the map: no shadow, blur or scale of their own. */

@@ -20,8 +20,11 @@ export const ARRANGEMENT = Object.freeze({ wide: "wide", column: "column", compa
 /** The arrangements without a details area of their own. */
 const NARROW = Object.freeze([ARRANGEMENT.compact, ARRANGEMENT.low]);
 
-/** The sizes at which the arrangement changes, in pixels at a 16 pixel rem. */
-const BREAKPOINT = Object.freeze({ low: 480, column: 700, wide: 1120 });
+/**
+ * The sizes at which the arrangement changes, in pixels at a 16 pixel rem. A window under low in
+ * height must be at least lowWidth wide to have its areas side by side.
+ */
+const BREAKPOINT = Object.freeze({ low: 480, lowWidth: 480, column: 700, wide: 1120 });
 
 /** The rem size the breakpoints are written for. */
 const BASE_REM = 16;
@@ -53,7 +56,7 @@ const FLOW_SIZE = Object.freeze({
  */
 export function arrangementFor({ width, height }, rem = BASE_REM) {
     const unit = rem / BASE_REM;
-    if (height < BREAKPOINT.low * unit && width > height) return ARRANGEMENT.low;
+    if (height < BREAKPOINT.low * unit && width > height && width >= BREAKPOINT.lowWidth * unit) return ARRANGEMENT.low;
     if (width < BREAKPOINT.column * unit) return ARRANGEMENT.compact;
     return width < BREAKPOINT.wide * unit ? ARRANGEMENT.column : ARRANGEMENT.wide;
 }

@@ -63,6 +63,9 @@ const SHOWN_CLASS = "shown";
 /** The start of the variables that give the stylesheet the tray's row sizes (see flowSize). */
 const FLOW_VARIABLE = "--fhud-rmu-flow-";
 
+/** The variable that makes the window's smallest size grow with a scale above 100%. */
+const LEAST_SIZE_VARIABLE = "--fhud-rmu-window-least";
+
 /** Decimal places the page's height is rounded to, in rem, so a hair's difference draws nothing again. */
 const HEIGHT_DECIMALS = 2;
 
@@ -117,6 +120,15 @@ export class HudWindow extends HudBase {
 
     /** The timer that takes the short message away, or null. */
     #messageTimer = null;
+
+    /** Whether the user has closed the window. It is not drawn again: the next one is a new HudWindow. */
+    #closedByUser = false;
+
+    /** Whether the window is closing, which can take a moment. */
+    #closing = false;
+
+    /** Whether the window was asked to show something while it was closing. */
+    #missedDraw = false;
 
     /** Watches the window's content for a change of size. */
     #observer = null;
@@ -191,11 +203,24 @@ export class HudWindow extends HudBase {
     /**
      * Closes the window, except for Foundry's Escape key, which closes every window at once: the
      * HUD stays, as it does on the map.
+     *
+     * A detached window closes without its animation: its page has gone, so there is nothing to
+     * see, and waiting for it would keep the HUD away from the map. A change that arrives while
+     * the window closes is not drawn, which would open it again; if the HUD stays in this mode,
+     * it is drawn afterwards.
      * @override
      */
     async close(options = {}) {
         if (options.closeKey) return this;
-        return super.close(options);
+        if (!this.#leaving) this.#closedByUser = true;
+        this.#closing = true;
+        try {
+            return await super.close(this.#detached ? { ...options, animate: false } : options);
+        } finally {
+            this.#closing = false;
+            if (this.#missedDraw) this.scheduleRefresh();
+            this.#missedDraw = false;
+        }
     }
 
     /** @override */
@@ -237,12 +262,16 @@ export class HudWindow extends HudBase {
      * @override
      */
     async _draw() {
+        if (this.#closing) {
+            this.#missedDraw = true;
+            return;
+        }
         if (this.rendered) {
             await this.render();
             return;
         }
         await this.render({ force: true });
-        if (getLayout().detached) this.#detachAgain();
+        if (this.rendered && !this.#detached && getLayout().detached) this.#detachAgain();
     }
 
     /** The window stays open and says how to go on; it closes only while the HUD is turned off. @override */
@@ -338,6 +367,12 @@ export class HudWindow extends HudBase {
     }
 
     /** @override */
+    _canRender(options) {
+        if (this.#closedByUser) return false;
+        return super._canRender(options);
+    }
+
+    /** @override */
     _configureRenderOptions(options) {
         super._configureRenderOptions(options);
         options.window = { ...options.window, title: this.title };
@@ -374,6 +409,10 @@ export class HudWindow extends HudBase {
     /** @override */
     _onDetach(from, to) {
         super._onDetach(from, to);
+        // Foundry closes the window a moment after its page has gone; nothing may draw it in between.
+        to.defaultView.addEventListener("pagehide", () => {
+            if (this._document === to) this.#closedByUser = true;
+        });
         this.#pageChanged();
         this.#saveDetached(true);
     }
@@ -529,6 +568,8 @@ export class HudWindow extends HudBase {
         const html = raw ? await enrichDescription(raw) : "";
         if (request !== this.#request) return;
         this.#shown = { title, subtitle: details?.subtitle ?? "", html, facts, held, source };
+        // Over the tray, the details lie at the foot of the unscrolled window.
+        if (held && this.#narrow) this.element.querySelector(SELECTOR.content).scrollTo(0, 0);
         this._renderParts(DETAILS_PART);
     }
 
@@ -551,6 +592,7 @@ export class HudWindow extends HudBase {
         const content = this.element.querySelector(SELECTOR.content);
         content.className = `window-content ${hudThemeClasses()}`;
         content.style.zoom = scale;
+        this.element.style.setProperty(LEAST_SIZE_VARIABLE, String(Math.max(1, scale)));
         for (const [name, value] of Object.entries(flowSize(layout.touchSize))) content.style.setProperty(`${FLOW_VARIABLE}${name}`, `${value}rem`);
         content.style.setProperty(`${FLOW_VARIABLE}page`, `${leastPageHeight(flowSize(layout.touchSize))}rem`);
         this._document.documentElement.style.setProperty(TOOLTIP_SCALE_PROPERTY, String(scale));

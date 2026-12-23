@@ -310,13 +310,14 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /**
      * Closes the HUD for good, because the user switched to the other way of showing it. A
-     * refresh still waiting to run does nothing.
+     * refresh still waiting to run does nothing. It is closed even while it does not count as
+     * rendered, which is so while it is being drawn.
      * @returns {Promise<void>}
      */
     async retire() {
         this.#retired = true;
         this._cancelHover();
-        if (this.rendered) await this.close({ animate: false });
+        await this.close({ animate: false });
     }
 
     /**
@@ -639,6 +640,12 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
             this.#aimTooltip(event);
             this.#onDetailsFocus(event);
         });
+    }
+
+    /** A HUD the user has switched away from is never drawn again, whatever asked for it. @override */
+    _canRender(options) {
+        if (this.#retired) return false;
+        return super._canRender(options);
     }
 
     /** @override */
