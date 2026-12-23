@@ -217,10 +217,11 @@ export const DETAILS_VISIBILITY = Object.freeze({ hidden: "hidden", shown: "show
 export const HUD_MODE = Object.freeze({ map: "map", window: "window" });
 
 /**
- * The windowed HUD: its size the first time it opens (pixels), and the wait after it is moved or
- * resized before its place is saved, or its tray is drawn again to fit.
+ * The windowed HUD: its size the first time it opens (pixels), the wait after it is moved or
+ * resized before its place is saved, or its tray is drawn again to fit, and how long its short
+ * message shows while it is detached.
  */
-export const HUD_WINDOW = Object.freeze({ width: 900, height: 700, saveDelayMs: 500, fitDelayMs: 50 });
+export const HUD_WINDOW = Object.freeze({ width: 900, height: 700, saveDelayMs: 500, fitDelayMs: 50, messageMs: 5000 });
 
 /** The id of the windowed HUD's own tray, which shows the quick actions where the bar has no room for them. */
 export const QUICK_TRAY_ID = "quick";

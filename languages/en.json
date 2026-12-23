@@ -4,6 +4,7 @@
     "FHUD-RMU.Window.Title": "HUD: {name}",
     "FHUD-RMU.Window.NoToken": "Select one token to see its actions.",
     "FHUD-RMU.Window.NoActions": "This character has no actions to show.",
+    "FHUD-RMU.Window.Elsewhere": "Continue in the main Foundry window.",
     "FHUD-RMU.Window.Quick": "Quick",
     "FHUD-RMU.Window.More": "More",
     "FHUD-RMU.Controls.Label": "HUD controls",

@@ -56,7 +56,7 @@ function clearMarks(root) {
  */
 export function dropPlace(group, event) {
     const tiles = [...group.querySelectorAll(DROP_TILE)];
-    const tile = event.target instanceof Element ? event.target.closest(DROP_TILE) : null;
+    const tile = event.target.closest?.(DROP_TILE) ?? null;
     if (!tile) return { index: tiles.length, element: group, mark: MARK.end };
     const index = Number(tile.dataset.quickIndex);
     const box = tile.getBoundingClientRect();
@@ -74,7 +74,7 @@ export function dropPlace(group, event) {
  */
 export function bindQuickDrag(root, { canDrag, onDrop }) {
     root.addEventListener("dragstart", (event) => {
-        const source = event.target instanceof Element ? event.target.closest(DRAG_SOURCE) : null;
+        const source = event.target.closest?.(DRAG_SOURCE) ?? null;
         if (!source || !root.contains(source) || !canDrag(source)) {
             if (source) event.preventDefault();
             return;
@@ -85,7 +85,7 @@ export function bindQuickDrag(root, { canDrag, onDrop }) {
         game.tooltip?.deactivate();
     });
     root.addEventListener("dragover", (event) => {
-        const group = event.target instanceof Element ? event.target.closest(DROP_TARGET) : null;
+        const group = event.target.closest?.(DROP_TARGET) ?? null;
         if (!group || !carriesTile(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
@@ -95,11 +95,11 @@ export function bindQuickDrag(root, { canDrag, onDrop }) {
         place.element.classList.add(place.mark);
     });
     root.addEventListener("dragleave", (event) => {
-        const group = event.target instanceof Element ? event.target.closest(DROP_TARGET) : null;
+        const group = event.target.closest?.(DROP_TARGET) ?? null;
         if (group && !group.contains(event.relatedTarget)) clearMarks(root);
     });
     root.addEventListener("drop", (event) => {
-        const group = event.target instanceof Element ? event.target.closest(DROP_TARGET) : null;
+        const group = event.target.closest?.(DROP_TARGET) ?? null;
         if (!group || !carriesTile(event)) return;
         event.preventDefault();
         const place = dropPlace(group, event);

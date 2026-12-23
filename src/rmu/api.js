@@ -3,6 +3,7 @@
  */
 
 import { I18N_PREFIX, LOG_PREFIX } from "../constants.js";
+import { showNotice } from "../notices.js";
 
 /**
  * Calls an RMU token action (a skill roll, a resistance roll, an attack).
@@ -19,14 +20,14 @@ import { I18N_PREFIX, LOG_PREFIX } from "../constants.js";
  */
 export async function callTokenAction(token, functionName, ...args) {
     if (!token) {
-        ui.notifications.warn(game.i18n.localize(`${I18N_PREFIX}.Notify.NoToken`));
+        showNotice("warn", game.i18n.localize(`${I18N_PREFIX}.Notify.NoToken`));
         return false;
     }
 
     const apiFunction = game.system?.api?.[functionName];
     if (typeof apiFunction !== "function") {
         console.warn(`${LOG_PREFIX} RMU API function not available: ${functionName}`);
-        ui.notifications.warn(game.i18n.format(`${I18N_PREFIX}.Notify.ApiMissing`, { name: functionName }));
+        showNotice("warn", game.i18n.format(`${I18N_PREFIX}.Notify.ApiMissing`, { name: functionName }));
         return false;
     }
 
@@ -37,7 +38,8 @@ export async function callTokenAction(token, functionName, ...args) {
         return true;
     } catch (error) {
         console.error(`${LOG_PREFIX} ${functionName} failed:`, error);
-        ui.notifications.error(
+        showNotice(
+            "error",
             game.i18n.format(`${I18N_PREFIX}.Notify.ApiFailed`, { name: functionName, error: error?.message ?? String(error) }),
         );
         return false;

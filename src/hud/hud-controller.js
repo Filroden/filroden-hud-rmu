@@ -8,6 +8,7 @@
  */
 
 import { HUD_MODE, LOG_PREFIX } from "../constants.js";
+import { listenToNotices } from "../notices.js";
 import { getLayout, updateLayout } from "../settings.js";
 import { FilrodenHud } from "./hud-app.js";
 import { HudWindow } from "./hud-window.js";
@@ -30,8 +31,13 @@ export class HudController {
     /** The HUD in use. */
     #hud = createHud(this.#mode, (mode) => this.#onModeChange(mode));
 
+    constructor() {
+        listenToNotices((text) => this.#hud.onNotice(text));
+    }
+
     /**
-     * Shows the HUD on the map or in a window, and saves the choice.
+     * Shows the HUD on the map or in a window, and saves the choice. A window opened this way
+     * starts inside Foundry, whether or not the last one was detached.
      * @param {string} mode - One of HUD_MODE.
      * @returns {Promise<void>}
      */
@@ -41,7 +47,7 @@ export class HudController {
         this.#mode = mode;
         this.#hud = createHud(mode, (next) => this.#onModeChange(next));
         await previous.retire();
-        await updateLayout({ mode });
+        await updateLayout({ mode, detached: false });
         await this.#hud.refresh();
     }
 

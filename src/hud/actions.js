@@ -12,6 +12,7 @@
  */
 
 import { ENDURANCE_CHECKS, I18N_PREFIX, LOG_PREFIX, SHEET_CONDITIONS_TAB, TILE_KIND, TURN_STATE } from "../constants.js";
+import { showNotice } from "../notices.js";
 import { callTokenAction } from "../rmu/api.js";
 import { attackName, findAttack, isAttackEquipped } from "../rmu/attacks.js";
 import { endCurrentTurn, resolveTurnState, rollCombatantInitiative, viewedCombat } from "../rmu/combat.js";
@@ -27,7 +28,7 @@ import { findItemSpell, findSpell, itemSpellProblem } from "../rmu/spells.js";
  */
 function warn(key, data) {
     const fullKey = `${I18N_PREFIX}.${key}`;
-    ui.notifications.warn(data ? game.i18n.format(fullKey, data) : game.i18n.localize(fullKey));
+    showNotice("warn", data ? game.i18n.format(fullKey, data) : game.i18n.localize(fullKey));
 }
 
 /**
@@ -136,7 +137,7 @@ async function castItemSpell(token, tile, beforeRoll) {
     const itemName = getActorItem(token.actor, itemId)?.name ?? found.list._itemName ?? "";
     const problem = itemSpellProblem(found.list, found.spell, itemName);
     if (problem) {
-        ui.notifications.warn(problem);
+        showNotice("warn", problem);
         return;
     }
     beforeRoll();
@@ -151,7 +152,7 @@ async function castItemSpell(token, tile, beforeRoll) {
  * @returns {Promise<void>}
  */
 async function explainItemEffect(_token, tile) {
-    if (tile.note) ui.notifications.info(tile.note);
+    if (tile.note) showNotice("info", tile.note);
 }
 
 /**
@@ -264,9 +265,10 @@ const TURN_HANDLERS = Object.freeze({
  * happens, so a late click can never roll twice or end someone else's turn. Never throws.
  * @param {Token} token
  * @param {string} clickedState - The TURN_STATE id the button showed.
+ * @param {Function} [beforeDialogue] - Called when the button is about to open a dialogue (Rest).
  * @returns {Promise<void>}
  */
-export async function useTurn(token, clickedState) {
+export async function useTurn(token, clickedState, beforeDialogue = () => {}) {
     const handler = TURN_HANDLERS[clickedState];
     if (!token || !handler) return;
     const combat = viewedCombat();
@@ -275,6 +277,7 @@ export async function useTurn(token, clickedState) {
         warn("Notify.TurnChanged");
         return;
     }
+    if (clickedState === TURN_STATE.rest.id) beforeDialogue();
     try {
         await handler(token, found, combat);
     } catch (error) {

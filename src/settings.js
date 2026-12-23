@@ -4,9 +4,10 @@
  *
  * Every setting is the user's own (client scope). The HUD's layout (where it sits, its
  * orientation and alignment, which parts of the bar show, the tray's columns, the scale,
- * whether the HUD is collapsed and its tray pinned, its theme and colour, and whether it is on the
- * map or in a window) is kept in one object, so a single value holds every layout choice and a saved layout from an older version fills its missing choices
- * from the defaults. The HUD's own Layout panel changes it; Configure Settings keeps only Show
+ * whether the HUD is collapsed and its tray pinned, its theme and colour, whether it is on the
+ * map or in a window, and whether that window is detached) is kept in one object, so a single
+ * value holds every layout choice and a saved layout from an older version fills its missing
+ * choices from the defaults. The HUD's own Layout panel changes it; Configure Settings keeps only Show
  * the HUD and Reset position, the way back if the HUD is ever out of reach.
  *
  * Quick actions are not a setting: they are kept in a flag on the user (see getQuickActions).
@@ -46,6 +47,7 @@ const DEFAULT_LAYOUT = Object.freeze({
     mode: HUD_MODE.map,
     touchSize: false,
     window: null,
+    detached: false,
 });
 
 /**
@@ -149,7 +151,7 @@ function readWindow(stored) {
  *   theme: string, hue: string, components: Record<string, boolean>, columns: number,
  *   scale: number, collapsed: boolean, pinned: boolean,
  *   details: {open: boolean, anchor: {x: number, y: number}|null}, mode: string,
- *   touchSize: boolean, window: {left: number, top: number, width: number, height: number}|null}}
+ *   touchSize: boolean, window: {left: number, top: number, width: number, height: number}|null, detached: boolean}}
  */
 export function normalizeLayout(stored) {
     const source = stored && typeof stored === "object" ? stored : {};
@@ -168,6 +170,7 @@ export function normalizeLayout(stored) {
         mode: choiceOr(source.mode, HUD_MODE, DEFAULT_LAYOUT.mode),
         touchSize: source.touchSize === true,
         window: readWindow(source.window),
+        detached: source.detached === true,
     };
 }
 

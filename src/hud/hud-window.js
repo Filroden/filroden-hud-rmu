@@ -12,6 +12,12 @@
  * (press and hold), and from the right-click menu where there is no such area, they are held open
  * instead: they then carry the tile's facts and commands too, and stay until closed.
  *
+ * Foundry can detach the window into a browser window of its own (Detach Window in its menu), on
+ * another screen for example. The code keeps running in the main page, so anything about the
+ * page goes through _document and _view, never document or window. Rolls, sheets and notices still
+ * open in the main window; while detached, the window says so in a short message of its own.
+ * Detached is remembered over a reload.
+ *
  * Closing the window puts the HUD back on the map, through the onModeChange option, so the HUD
  * cannot be lost. Escape does not close it.
  */
@@ -46,6 +52,10 @@ const SELECTOR = Object.freeze({
 const ARRANGEMENT_CLASS_PREFIX = "arrange-";
 const TOUCH_CLASS = "touch";
 const NO_DETAILS_CLASS = "no-details";
+const DETACHED_CLASS = "own-page";
+
+/** Class on the short message shown while detached. */
+const MESSAGE_CLASS = "fhud-rmu-window-message";
 
 /** Class on the tile whose details are held open. */
 const SHOWN_CLASS = "shown";
@@ -104,6 +114,9 @@ export class HudWindow extends HudBase {
 
     /** Whether the window is being closed by the HUD itself rather than by the user. */
     #leaving = false;
+
+    /** The timer that takes the short message away, or null. */
+    #messageTimer = null;
 
     /** Watches the window's content for a change of size. */
     #observer = null;
@@ -186,6 +199,16 @@ export class HudWindow extends HudBase {
     }
 
     /** @override */
+    onNotice(text) {
+        this.#say(text);
+    }
+
+    /** @override */
+    onOpenedElsewhere() {
+        this.#say(localize("Window.Elsewhere"));
+    }
+
+    /** @override */
     offersDetails(target) {
         if (!this.#narrow && getLayout().details.open) return false;
         return Boolean(this._detailsOf(target) ?? this._tileOf(target));
@@ -209,12 +232,17 @@ export class HudWindow extends HudBase {
     }
 
     /**
-     * Draws every part. A window already open is not brought to the front of the others.
+     * Draws every part. A window already open is not brought to the front of the others. One that
+     * was detached before the page was loaded again is detached again.
      * @override
      */
     async _draw() {
-        if (this.rendered) await this.render();
-        else await this.render({ force: true });
+        if (this.rendered) {
+            await this.render();
+            return;
+        }
+        await this.render({ force: true });
+        if (getLayout().detached) this.#detachAgain();
     }
 
     /** The window stays open and says how to go on; it closes only while the HUD is turned off. @override */
@@ -327,8 +355,12 @@ export class HudWindow extends HudBase {
     async _onFirstRender(context, options) {
         await super._onFirstRender(context, options);
         bindTouch(this.element, { selector: DETAILS_TARGET, onHold: (element) => this.#show(element, true) });
-        this.#observer = new ResizeObserver(() => this.#refitSoon());
-        this.#observer.observe(this.element.querySelector(SELECTOR.content));
+        this.#watchSize();
+        const content = this.element.querySelector(SELECTOR.content);
+        const message = this._document.createElement("div");
+        message.className = MESSAGE_CLASS;
+        message.setAttribute("role", "status");
+        content.append(message);
     }
 
     /** @override */
@@ -337,6 +369,21 @@ export class HudWindow extends HudBase {
         this.#applyLook();
         this.#markShown();
         this.#refit();
+    }
+
+    /** @override */
+    _onDetach(from, to) {
+        super._onDetach(from, to);
+        this.#pageChanged();
+        this.#saveDetached(true);
+    }
+
+    /** The window goes back to the place and size it had in Foundry, not those of its own page. @override */
+    _onAttach(from, to) {
+        super._onAttach(from, to);
+        this.#pageChanged();
+        this.#saveDetached(false);
+        this.setPosition(HudWindow.savedPosition().position);
     }
 
     /** @override */
@@ -350,6 +397,7 @@ export class HudWindow extends HudBase {
         super._onClose(options);
         this._cancelHover();
         this._clearDetails();
+        clearTimeout(this.#messageTimer);
         this.#observer?.disconnect();
         this.#observer = null;
         this.#refits = 0;
@@ -377,6 +425,53 @@ export class HudWindow extends HudBase {
         if (!this.rendered || this.minimized || this.#detached) return;
         const { left, top, width, height } = this.position;
         updateLayout({ window: { left, top, width, height } }).catch((error) => console.error(`${LOG_PREFIX} Could not save the window's place:`, error));
+    }
+
+    /**
+     * Saves whether the window is detached.
+     * @param {boolean} detached
+     */
+    #saveDetached(detached) {
+        updateLayout({ detached }).catch((error) => console.error(`${LOG_PREFIX} Could not save that the window was detached or attached:`, error));
+    }
+
+    /**
+     * Detaches the window without a click from the user, which a browser may refuse. The window
+     * then stays in Foundry, where the user can detach it from its menu.
+     */
+    #detachAgain() {
+        this.detachWindow().catch((error) => console.warn(`${LOG_PREFIX} The window could not be detached again:`, error));
+    }
+
+    /**
+     * Watches the size of the window's content, with the observer of the page it is in: another
+     * page's would report nothing while that page is minimised or covered.
+     */
+    #watchSize() {
+        this.#observer?.disconnect();
+        this.#observer = new this._view.ResizeObserver(() => this.#refitSoon());
+        this.#observer.observe(this.element.querySelector(SELECTOR.content));
+    }
+
+    /** The window has moved to another page: what was waiting or showing in the old one ends. */
+    #pageChanged() {
+        this.#watchSize();
+        this._cancelHover();
+        game.tooltip?.deactivate();
+        this.#sizeChanged();
+    }
+
+    /**
+     * Shows a short message in the window while it is detached. In Foundry, what the message
+     * speaks of is in view already.
+     * @param {string} text
+     */
+    #say(text) {
+        if (!this.rendered || !this.#detached) return;
+        const message = this.element.querySelector(`.${MESSAGE_CLASS}`);
+        clearTimeout(this.#messageTimer);
+        message.textContent = text;
+        this.#messageTimer = setTimeout(() => message.replaceChildren(), HUD_WINDOW.messageMs);
     }
 
     /**
@@ -462,6 +557,8 @@ export class HudWindow extends HudBase {
         if (!this.minimized && box.width > 0) this.#arrangement = arrangementFor({ width: box.width / scale, height: box.height / scale }, rem);
         for (const name of Object.values(ARRANGEMENT)) this.element.classList.toggle(`${ARRANGEMENT_CLASS_PREFIX}${name}`, name === this.#arrangement);
         this.element.classList.toggle(TOUCH_CLASS, layout.touchSize);
+        this.element.classList.toggle(DETACHED_CLASS, this.#detached);
+        if (this.#detached) this._document.title = this.title;
         // From what is drawn, not from what should be: the window's areas must match its parts.
         this.element.classList.toggle(NO_DETAILS_CLASS, this.element.querySelector(SELECTOR.details).hidden);
     }

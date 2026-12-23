@@ -174,7 +174,10 @@ function tileCommands(hud) {
             label: `${I18N_PREFIX}.Menu.OpenItem`,
             icon: MENU_ICON.openItem,
             visible: (target) => Boolean(tileItem(hud, target)),
-            onClick: (_event, target) => openItemSheet(tileItem(hud, target)),
+            onClick: (_event, target) => {
+                openItemSheet(tileItem(hud, target));
+                hud.onOpenedElsewhere();
+            },
         },
     ];
 }
@@ -187,7 +190,7 @@ function tileCommands(hud) {
  * @param {string} themeClasses - The HUD's theme and hue classes, space separated.
  */
 function applyHudLook(menu, themeClasses) {
-    if (!(menu instanceof HTMLElement)) return;
+    if (!menu) return;
     for (const name of [...menu.classList]) {
         if (name.startsWith(THEME_CLASS_PREFIX)) menu.classList.remove(name);
     }
@@ -195,20 +198,21 @@ function applyHudLook(menu, themeClasses) {
 }
 
 /**
- * Watches the page for Foundry's menu element and gives it the HUD's look as soon as it is
+ * Watches a page for Foundry's menu element and gives it the HUD's look as soon as it is
  * added. A MutationObserver's callback runs before the browser next paints, so the menu is
  * never seen in Foundry's own colours first. The watch ends once the menu is found.
+ * @param {Document} page - The page the HUD is in, where Foundry opens the menu.
  * @param {string} themeClasses
  * @returns {MutationObserver}
  */
-function watchForMenu(themeClasses) {
+function watchForMenu(page, themeClasses) {
     const observer = new MutationObserver(() => {
-        const menu = document.getElementById(MENU_ELEMENT_ID);
+        const menu = page.getElementById(MENU_ELEMENT_ID);
         if (!menu) return;
         applyHudLook(menu, themeClasses);
         observer.disconnect();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(page.body, { childList: true, subtree: true });
     return observer;
 }
 
@@ -228,12 +232,13 @@ function hudContextMenuClass(hud) {
         /** @override */
         async render(target, options) {
             const themeClasses = hud.themeClasses();
-            const observer = watchForMenu(themeClasses);
+            const page = target.ownerDocument;
+            const observer = watchForMenu(page, themeClasses);
             try {
                 return await super.render(target, options);
             } finally {
                 observer.disconnect();
-                applyHudLook(this.element ?? document.getElementById(MENU_ELEMENT_ID), themeClasses);
+                applyHudLook(this.element ?? page.getElementById(MENU_ELEMENT_ID), themeClasses);
             }
         }
     };

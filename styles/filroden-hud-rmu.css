@@ -2012,6 +2012,12 @@
     min-height: 300px;
 }
 
+/* In a browser window of its own, that window's size is the only one there is. */
+.fhud-rmu-window.own-page:not(.minimized) {
+    min-width: 0;
+    min-height: 0;
+}
+
 /* Without this, a browser takes a finger's drag for scrolling and ends the move or resize at once. */
 .fhud-rmu-window > :is(.window-header, .window-resize-handle) {
     touch-action: none;
@@ -2029,6 +2035,31 @@
 }
 
 .fhud-rmu-window.minimized .window-content {
+    display: none;
+}
+
+/* The short message of a detached window, over its lower edge. Empty while there is none. */
+.fhud-rmu-window-message {
+    position: absolute;
+    inset: auto var(--fhud-rmu-size-12) var(--fhud-rmu-size-12);
+    z-index: 8;
+    width: fit-content;
+    max-width: calc(100% - 2 * var(--fhud-rmu-size-12));
+    margin-inline: auto;
+    padding: var(--fhud-rmu-size-8) var(--fhud-rmu-size-12);
+    font-family: var(--fhud-rmu-font-family);
+    font-size: var(--fhud-rmu-size-14);
+    line-height: var(--fhud-rmu-line-height-body);
+    color: var(--fhud-rmu-text-primary);
+    text-align: center;
+    pointer-events: none;
+    background: var(--fhud-rmu-bg-raised);
+    border: 1px solid var(--fhud-rmu-accent-main);
+    border-radius: var(--fhud-rmu-radius-medium);
+    box-shadow: var(--fhud-rmu-shadow-popout);
+}
+
+.fhud-rmu-window-message:empty {
     display: none;
 }
 

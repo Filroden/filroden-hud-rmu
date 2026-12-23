@@ -18,6 +18,7 @@
 
 import { DETAILS, DETAILS_VISIBILITY, HUE, I18N_PREFIX, LOG_PREFIX, ORIENTATION, THEME_CHOICE, THEME_CLASS, TOOLTIP_CLASS, TOUCH_SIZE, TURN_PULSE_MS } from "../constants.js";
 import { buildTooltip, setTooltipTheme } from "../format.js";
+import { showNotice } from "../notices.js";
 import { viewedCombat } from "../rmu/combat.js";
 import { deriveExtendedData } from "../rmu/derive.js";
 import { getActiveFilters, getConditionDisplay, getLayout, getQuickActions, isHudEnabled, normalizeScale, quickActorKey, setConditionDisplay, setFilterOn, setQuickActions, updateLayout } from "../settings.js";
@@ -101,7 +102,7 @@ const ESCAPE_KEY = "Escape";
  * @returns {number}
  */
 export function remInPixels(page = document) {
-    return Number.parseFloat(page.defaultView.getComputedStyle(page.documentElement).fontSize) || 16;
+    return Number.parseFloat((page.defaultView ?? window).getComputedStyle(page.documentElement).fontSize) || 16;
 }
 
 /**
@@ -453,6 +454,20 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
     onDocumentPointerDown(_event) {}
 
     /**
+     * Hears a notice the module has shown in the main window.
+     * @abstract
+     * @param {string} _text
+     */
+    onNotice(_text) {}
+
+    /**
+     * Hears that something the user did in the HUD has opened, or is about to open, in the main
+     * window: a roll's dialogue, a sheet, another module's window.
+     * @abstract
+     */
+    onOpenedElsewhere() {}
+
+    /**
      * The page the HUD is in: the main window's, or its own once it has been detached.
      * @returns {Document}
      */
@@ -796,7 +811,7 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
         const tile = findTile(this._trayData, data.trayId, data.tileId);
         if (!canBeQuick(tile)) return;
         if (isQuickFull(list)) {
-            ui.notifications.warn(game.i18n.format(`${I18N_PREFIX}.Quick.Full`, { limit: list.length }));
+            showNotice("warn", game.i18n.format(`${I18N_PREFIX}.Quick.Full`, { limit: list.length }));
             return;
         }
         await this.#saveQuick(addQuick(list, { trayId: data.trayId, tileId: tile.id, name: tile.name }, index));
@@ -1021,6 +1036,7 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     static #onOpenSheet() {
         this._token?.actor?.sheet?.render({ force: true });
+        this.onOpenedElsewhere();
     }
 
     /**
@@ -1038,7 +1054,7 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#turnBusy = true;
         try {
             game.tooltip?.deactivate();
-            await useTurn(token, target.dataset.state);
+            await useTurn(token, target.dataset.state, () => this.onOpenedElsewhere());
         } finally {
             this.#turnBusy = false;
         }
@@ -1050,6 +1066,7 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
      * @returns {Promise<void>}
      */
     static async #onOpenConditions() {
+        this.onOpenedElsewhere();
         await openConditionsTab(this._token?.actor ?? null);
     }
 
@@ -1101,6 +1118,7 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
             // The tile may be about to be removed with the tray, which would leave its tooltip showing.
             game.tooltip?.deactivate();
             if (!fromBar && !this._layout().pinned) this.closeTray();
+            this.onOpenedElsewhere();
         });
     }
 
@@ -1113,7 +1131,8 @@ export class HudBase extends HandlebarsApplicationMixin(ApplicationV2) {
      */
     static async #onUseUtility(_event, target) {
         game.tooltip?.deactivate();
-        await useUtility(target.dataset.utility, this._token, { button: target, orientation: this._layout().orientation });
+        const opened = await useUtility(target.dataset.utility, this._token, { button: target, orientation: this._layout().orientation });
+        if (opened) this.onOpenedElsewhere();
     }
 
     /**

@@ -12,6 +12,7 @@
 
 import { I18N_PREFIX, LOG_PREFIX, ORIENTATION, UTILITY } from "../constants.js";
 import { buildTooltip } from "../format.js";
+import { showNotice } from "../notices.js";
 
 /** What a utility button shows, beyond working: not installed, not active, or needs an update. */
 const PROBLEM = Object.freeze({ notInstalled: "NotInstalled", notActive: "NotActive", needsUpdate: "NeedsUpdate" });
@@ -220,14 +221,16 @@ export function utilitySettingKeys() {
  * group's outer edge, so it covers neither the bar nor the group. A vertical HUD gives it an
  * anchor as wide as the bar and as high as the group, so Visage opens it on the side of the bar
  * with room, level with the group. Rects are read on screen, so they include the HUD's scale.
+ * When the HUD is in a browser window of its own, its place says nothing about the main window,
+ * where the Selector opens: it is left to Visage's own default place.
  * @param {HTMLElement|undefined} button - The Visage button that was clicked.
  * @param {string} [orientation] - The bar's orientation.
- * @returns {{position?: object, anchor?: object}} Empty when the button is not in the bar.
+ * @returns {{position?: object, anchor?: object}} Empty when the button is not in the bar, or not in the main window.
  */
 function visageSelectorPlace(button, orientation) {
     const group = button?.closest(".fhud-rmu-utilities");
     const bar = button?.closest(".fhud-rmu-bar");
-    if (!group || !bar) return {};
+    if (!group || !bar || button.ownerDocument !== document) return {};
     const groupRect = group.getBoundingClientRect();
     const barRect = bar.getBoundingClientRect();
     if (orientation === ORIENTATION.vertical) {
@@ -281,7 +284,7 @@ async function toggleMovement() {
         return;
     }
     await game.settings.set(utility.module, utility.setting, next);
-    ui.notifications.info(game.i18n.localize(next ? "RMU_MRF.notifications.enabled" : "RMU_MRF.notifications.disabled"));
+    showNotice("info", game.i18n.localize(next ? "RMU_MRF.notifications.enabled" : "RMU_MRF.notifications.disabled"));
 }
 
 /**
@@ -346,19 +349,21 @@ const UTILITY_ACTION = Object.freeze({
  * @param {Token|null} token
  * @param {{button?: HTMLElement, orientation?: string}} [from] - The button that was clicked and the
  *   orientation of the bar it is in, for a utility that opens beside it.
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} Whether it opened something, rather than switched something on or off.
  */
 export async function useUtility(utilityId, token, from) {
     const utility = Object.values(UTILITY).find((entry) => entry.id === utilityId);
-    if (!utility || !token) return;
+    if (!utility || !token) return false;
     const problem = problemOf(utility);
     if (problem) {
-        ui.notifications.info(text(`Utility.Problem.${problem}`, { name: utilityName(utility) }));
-        return;
+        showNotice("info", text(`Utility.Problem.${problem}`, { name: utilityName(utility) }));
+        return false;
     }
     try {
         await UTILITY_ACTION[utility.id](token, from);
+        return utility.kind === "open";
     } catch (error) {
         console.error(`${LOG_PREFIX} ${utility.module} failed:`, error);
+        return false;
     }
 }
