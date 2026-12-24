@@ -32,9 +32,9 @@ The full guide is in the [wiki](https://github.com/Filroden/filroden-hud-rmu/wik
 
 ## Requirements
 
-- Foundry VTT v14 (14.365 or later) and the RMU system, version 1.5.19 or later. No other module is needed.
+- Foundry VTT v14 (14.365 or later) and the RMU system (1.5.19 or later). No other module is needed.
 - Spell descriptions in the Details panel are read from the RMU official book modules (Spell Law, Treasure Law).
-- The Utilities buttons need their own modules, all optional: Visage, Movement Range Finder for RMU, Combat Zones for RMU, Complementary Skills Calculator for RMU and Character Sheet Exporter for RMU (1.9.0 or later).
+- The Utilities buttons need their own modules installed, all optional: Visage, Movement Range Finder for RMU, Combat Zones for RMU, Complementary Skills Calculator for RMU and Character Sheet Exporter for RMU (1.9.0 or later).
 
 ## Third-party licences
 
