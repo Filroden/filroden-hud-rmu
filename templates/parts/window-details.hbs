@@ -1,0 +1,26 @@
+{{!--
+    The windowed HUD's details area: a prompt, or the name and description of the tile last rested
+    on. Held open (press and hold, or Show details in the right-click menu), it adds the tile's
+    facts, a button that rolls it and the commands of its menu, with a close button. In a small
+    window it lies over the tray (sheet). Hidden while it has nothing to show.
+--}}
+<div class="fhud-rmu-window-details {{themeClasses}}{{#if details.sheet}} sheet{{/if}}"{{#if details}} role="region" aria-label="{{details.label}}"{{else}} hidden{{/if}}>
+    {{#with details}}
+        {{#if close}}
+            <button type="button" class="fhud-rmu-button fhud-rmu-small fhud-rmu-window-details-close" data-action="closeDetails" aria-label="{{close}}">
+                <span class="fhud-rmu-icon close" aria-hidden="true"></span>
+            </button>
+        {{/if}}
+        {{#if prompt}}
+            <div class="fhud-rmu-details-prompt">{{prompt}}</div>
+        {{else}}
+            {{> "modules/filroden-hud-rmu/templates/parts/description.hbs"}}
+        {{/if}}
+        {{#if close}}
+            <div class="fhud-rmu-window-commands">
+                {{#if roll}}<button type="button" class="fhud-rmu-toggle on" data-action="rollDetails">{{roll}}</button>{{/if}}
+                {{#each commands}}<button type="button" class="fhud-rmu-toggle" data-action="runCommand" data-index="{{index}}">{{label}}</button>{{/each}}
+            </div>
+        {{/if}}
+    {{/with}}
+</div>

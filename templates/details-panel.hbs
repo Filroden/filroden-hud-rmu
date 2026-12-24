@@ -19,12 +19,6 @@
     {{#if prompt}}
         <div class="fhud-rmu-details-prompt">{{prompt}}</div>
     {{else}}
-        <div class="fhud-rmu-details-name">
-            <h4 class="fhud-rmu-details-heading">{{name}}</h4>
-            {{#if subtitle}}<p class="fhud-rmu-details-subtitle">{{subtitle}}</p>{{/if}}
-        </div>
-        <div class="fhud-rmu-details-text" tabindex="0">
-            {{#if none}}<p class="fhud-rmu-details-none">{{none}}</p>{{else}}{{{html}}}{{/if}}
-        </div>
+        {{> "modules/filroden-hud-rmu/templates/parts/description.hbs"}}
     {{/if}}
 </div>

@@ -12,9 +12,11 @@
     list's notes, an item's notes) while the Details panel is open. Tiles
     fill each section down, then across: the grid's row count is worked out per section, so it
     is set inline. The HUD places the tray beside the bar, towards the middle of the
-    screen. Hidden while no tray is open.
+    screen. Hidden while no tray is open. The windowed HUD uses it too (flow): it has no pin, its
+    sections follow each other over as many pages as needed, and one pager under them, always given
+    its room, turns the page of the whole tray.
 --}}
-<div class="fhud-rmu-tray {{themeClasses}}{{#if tray}} cols-{{tray.columns}}{{/if}}{{#if tray.searching}} searching{{/if}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{else}} hidden{{/if}}>
+<div class="fhud-rmu-tray {{themeClasses}}{{#if tray}}{{#if tray.flow}} flow{{else}} cols-{{tray.columns}}{{/if}}{{/if}}{{#if tray.searching}} searching{{/if}}"{{#if tray}} data-tray="{{tray.id}}" aria-label="{{tray.title}}"{{#if tray.flow}} style="--fhud-rmu-tray-columns: {{tray.columns}}"{{/if}}{{else}} hidden{{/if}}>
     {{#if tray}}
         <div class="fhud-rmu-tray-head">
             <span class="fhud-rmu-tray-title">{{tray.title}}</span>
@@ -60,12 +62,14 @@
         {{/if}}
         <div class="fhud-rmu-tray-body">
             {{#each tray.sections}}
-                <div class="fhud-rmu-section-title"{{#if groupId}} data-group-id="{{groupId}}"{{/if}}{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
-                    <span class="fhud-rmu-section-name">{{name}}</span><span class="fhud-rmu-count">{{count}}</span>
-                    {{#with action}}
-                        <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" data-tray-id="{{@root.tray.id}}" draggable="true" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>
-                    {{/with}}
-                </div>
+                {{#if name}}
+                    <div class="fhud-rmu-section-title"{{#if groupId}} data-group-id="{{groupId}}"{{/if}}{{#if itemId}} data-item-id="{{itemId}}" data-tooltip="{{titleTooltip}}" data-tooltip-class="{{@root.tooltipClass}}"{{/if}}>
+                        <span class="fhud-rmu-section-name">{{name}}</span><span class="fhud-rmu-count">{{count}}</span>
+                        {{#with action}}
+                            <button type="button" class="fhud-rmu-section-action" data-action="useTile" data-tile-id="{{id}}" data-tray-id="{{@root.tray.id}}" draggable="true" aria-label="{{name}} {{value}}" data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{name}}<span class="fhud-rmu-tile-value">{{value}}</span></button>
+                        {{/with}}
+                    </div>
+                {{/if}}
                 <div class="fhud-rmu-grid{{#if showDetail}} details{{/if}}" style="--fhud-rmu-grid-rows: {{rows}}">
                     {{#each tiles}}
                         {{> "modules/filroden-hud-rmu/templates/parts/tile.hbs"}}
@@ -85,5 +89,18 @@
             {{/each}}
             {{#if tray.empty}}<div class="fhud-rmu-empty">{{tray.empty}}</div>{{/if}}
         </div>
+        {{#if tray.flow}}
+            <div class="fhud-rmu-pager">
+                {{#with tray.pager}}
+                    <button type="button" class="fhud-rmu-button fhud-rmu-small" data-action="turnPage" data-step="-1" aria-label="{{@root.labels.previousPage}}"{{#unless hasPrevious}} disabled{{/unless}}>
+                        <span class="fhud-rmu-icon chevron-left" aria-hidden="true"></span>
+                    </button>
+                    <span>{{label}}</span>
+                    <button type="button" class="fhud-rmu-button fhud-rmu-small" data-action="turnPage" data-step="1" aria-label="{{@root.labels.nextPage}}"{{#unless hasNext}} disabled{{/unless}}>
+                        <span class="fhud-rmu-icon chevron-right" aria-hidden="true"></span>
+                    </button>
+                {{/with}}
+            </div>
+        {{/if}}
     {{/if}}
 </div>

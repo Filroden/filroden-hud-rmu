@@ -7,7 +7,7 @@
  */
 
 import { SYSTEM_ID, TEMPLATE } from "./constants.js";
-import { FilrodenHud } from "./hud/hud-app.js";
+import { HudController } from "./hud/hud-controller.js";
 import { registerRefreshHooks } from "./hud/token-follow.js";
 import { utilitySettingKeys } from "./hud/utilities.js";
 import { registerKeybindings, registerSettings } from "./settings.js";
@@ -18,7 +18,7 @@ const RESIZE_DELAY_MS = 100;
 /** Foundry's interface settings, whose colour scheme the HUD follows. */
 const UI_CONFIG_SETTING = "core.uiConfig";
 
-/** The HUD, once the game is ready. */
+/** Holds the HUD in use, once the game is ready. */
 let hud = null;
 
 Hooks.once("init", () => {
@@ -28,12 +28,12 @@ Hooks.once("init", () => {
         onDisplayChange: () => hud?.scheduleBarRefresh(),
     });
     registerKeybindings({ onCloseTray: () => hud?.closeTray() ?? false });
-    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile, TEMPLATE.turn, TEMPLATE.controls, TEMPLATE.range, TEMPLATE.quick, TEMPLATE.utilities]);
+    foundry.applications.handlebars.loadTemplates([TEMPLATE.portrait, TEMPLATE.rail, TEMPLATE.tile, TEMPLATE.turn, TEMPLATE.controls, TEMPLATE.range, TEMPLATE.quick, TEMPLATE.utilities, TEMPLATE.description]);
 });
 
 Hooks.once("ready", () => {
     if (game.system.id !== SYSTEM_ID) return;
-    hud = new FilrodenHud();
+    hud = new HudController();
     registerRefreshHooks(hud);
     // The companion modules' toggles are their own client settings; a change from their
     // keybinding or scene control redraws the bar, so the Utilities buttons stay lit or unlit with them.

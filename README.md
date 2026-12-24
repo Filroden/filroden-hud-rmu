@@ -1,6 +1,6 @@
 # Filroden's HUD for Rolemaster Unified (RMU)
 
-![Latest Version](https://img.shields.io/badge/Version-1.0.1-blue)
+![Latest Version](https://img.shields.io/badge/Version-1.1.0-blue)
 ![Foundry Version](https://img.shields.io/badge/Foundry_VTT-v14-orange)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 ![Languages](https://img.shields.io/badge/Languages-1-blueviolet)
@@ -11,7 +11,7 @@
 
 ## Welcome to Filroden's HUD for Rolemaster Unified (RMU)
 
-A compact HUD for the Rolemaster Unified (RMU) system that puts your character's actions and important information on screen, so you rarely need to open the character sheet. Select a token and the HUD shows its portrait, hits, power points and conditions, with trays for its attacks, skills, spells, magic items and resistance rolls. Every roll goes through the RMU system, so you get the same dialogues, chat cards and results as if you rolled from the sheet.
+A compact HUD for the Rolemaster Unified (RMU) system that puts your character's actions and important information on screen, so you rarely need to open the character sheet. Select a token and the HUD shows its portrait, hits, power points and conditions, with trays for its attacks, skills, spells, magic items and resistance rolls. Every roll goes through the RMU system, so you get the same dialogues, chat cards and results as if you rolled from the sheet. Keep the HUD on the map, or open it in a window that you can move to a second screen and use with mouse or by touch.
 
 ![The HUD along the bottom of the screen with the Spells tray open](https://raw.githubusercontent.com/wiki/Filroden/filroden-hud-rmu/screenshots/hero-horizontal.png)
 
@@ -27,13 +27,14 @@ The full guide is in the [wiki](https://github.com/Filroden/filroden-hud-rmu/wik
 - **Quick actions:** up to nine of your own favourite actions on the bar, added by right-click or drag and drop. ([Quick actions](https://github.com/Filroden/filroden-hud-rmu/wiki/Quick-actions))
 - **The Layout panel:** horizontal or vertical, left, centre or right, which parts to show, tray columns, scale, dark or light, gold or blue. Each player sets their own. ([Layout panel](https://github.com/Filroden/filroden-hud-rmu/wiki/Layout-panel))
 - **The Details panel:** the full description of the spell, skill, weapon or item under the pointer, in a panel you can move. ([Details panel](https://github.com/Filroden/filroden-hud-rmu/wiki/Details-panel))
+- **In a window:** the HUD in a window of its own, which fits itself to any size and can be detached onto another screen. Tap to roll, press and hold for details, and turn on **Touch size** for larger buttons. ([The HUD in a window](https://github.com/Filroden/filroden-hud-rmu/wiki/The-HUD-in-a-window))
 - **Utilities:** buttons for Filroden's companion modules, when you have them. ([Utilities](https://github.com/Filroden/filroden-hud-rmu/wiki/Utilities))
 
 ## Requirements
 
-- Foundry VTT v14 and the RMU system, version 1.5.19 or later. No other module is needed.
+- Foundry VTT v14 (14.365 or later) and the RMU system (1.5.19 or later). No other module is needed.
 - Spell descriptions in the Details panel are read from the RMU official book modules (Spell Law, Treasure Law).
-- The Utilities buttons need their own modules, all optional: Visage, Movement Range Finder for RMU, Combat Zones for RMU, Complementary Skills Calculator for RMU and Character Sheet Exporter for RMU (1.9.0 or later).
+- The Utilities buttons need their own modules installed, all optional: Visage, Movement Range Finder for RMU, Combat Zones for RMU, Complementary Skills Calculator for RMU and Character Sheet Exporter for RMU (1.9.0 or later).
 
 ## Third-party licences
 

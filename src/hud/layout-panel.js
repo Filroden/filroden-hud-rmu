@@ -8,7 +8,7 @@
  * Foundry.
  */
 
-import { ALIGNMENT, COMPONENT, CONDITION_DISPLAY, DETAILS_VISIBILITY, HUE, I18N_PREFIX, ORIENTATION, SCALE, THEME_CHOICE, TRAY_COLUMN_CHOICES } from "../constants.js";
+import { ALIGNMENT, COMPONENT, CONDITION_DISPLAY, DETAILS_VISIBILITY, HUD_MODE, HUE, I18N_PREFIX, ORIENTATION, SCALE, THEME_CHOICE, TOUCH_SIZE, TRAY_COLUMN_CHOICES } from "../constants.js";
 import { buildTooltip } from "../format.js";
 
 /** Scale values are fractions; the slider and its label work in whole percent. */
@@ -173,22 +173,15 @@ export function rangeFill(value, min, max) {
 }
 
 /**
- * The Layout panel: orientation, alignment, components, the Details panel (hidden or shown),
- * tray columns, scale, theme, colour, condition icons and Reset position. Components the HUD hides because the bar does not fit the
- * screen are marked, and a note names them, so a part that vanished does not look broken.
+ * The choices both of the HUD's Layout panels have: where the HUD is shown, scale, theme, colour
+ * and condition icons.
  * @param {object} layout - From getLayout.
  * @param {string} conditionDisplay - The Condition icons choice (CONDITION_DISPLAY).
- * @param {Array<string>} [fitHidden] - Parts hidden for lack of room (FIT_ORDER ids).
  * @returns {object}
  */
-export function buildLayoutPanel(layout, conditionDisplay, fitHidden = []) {
+function sharedChoices(layout, conditionDisplay) {
     return {
-        title: text("Layout.Title"),
-        orientation: segmented("orientation", Object.values(ORIENTATION), layout.orientation, (value) => text(`Layout.Orientation.${value}`)),
-        alignment: segmented("alignment", Object.values(ALIGNMENT), layout.alignment, (value) => text(`Layout.Alignment.${value}`)),
-        components: { label: text("Layout.Components.Name"), toggles: componentToggles(layout.components, fitHidden), fitNote: fitNote(fitHidden) },
-        details: segmented("details", Object.values(DETAILS_VISIBILITY), layout.details.open ? DETAILS_VISIBILITY.shown : DETAILS_VISIBILITY.hidden, (value) => text(`Layout.Details.${value}`)),
-        columns: segmented("columns", TRAY_COLUMN_CHOICES, layout.columns, (value) => String(value)),
+        mode: segmented("mode", Object.values(HUD_MODE), layout.mode, (value) => text(`Layout.Mode.${value}`)),
         scale: scaleSlider(layout.scale),
         theme: segmented("theme", Object.values(THEME_CHOICE), layout.theme, (value) => text(`Layout.Theme.${value}`)),
         hue: segmented("hue", Object.keys(HUE), layout.hue, (value) => text(`Layout.Hue.${value}`)),
@@ -200,7 +193,62 @@ export function buildLayoutPanel(layout, conditionDisplay, fitHidden = []) {
                 active: value === conditionDisplay,
             })),
         },
+    };
+}
+
+/**
+ * The Details panel choice.
+ * @param {object} layout - From getLayout.
+ * @returns {object}
+ */
+function detailsChoice(layout) {
+    const current = layout.details.open ? DETAILS_VISIBILITY.shown : DETAILS_VISIBILITY.hidden;
+    return segmented("details", Object.values(DETAILS_VISIBILITY), current, (value) => text(`Layout.Details.${value}`));
+}
+
+/**
+ * The map HUD's Layout panel: where the HUD is shown, orientation, alignment, components, the Details panel (hidden or shown),
+ * tray columns, scale, theme, colour, condition icons and Reset position. Components the HUD hides because the bar does not fit the
+ * screen are marked, and a note names them, so a part that vanished does not look broken.
+ * @param {object} layout - From getLayout.
+ * @param {string} conditionDisplay - The Condition icons choice (CONDITION_DISPLAY).
+ * @param {Array<string>} [fitHidden] - Parts hidden for lack of room (FIT_ORDER ids).
+ * @returns {object}
+ */
+export function buildLayoutPanel(layout, conditionDisplay, fitHidden = []) {
+    return {
+        title: text("Layout.Title"),
+        ...sharedChoices(layout, conditionDisplay),
+        orientation: segmented("orientation", Object.values(ORIENTATION), layout.orientation, (value) => text(`Layout.Orientation.${value}`)),
+        alignment: segmented("alignment", Object.values(ALIGNMENT), layout.alignment, (value) => text(`Layout.Alignment.${value}`)),
+        components: { label: text("Layout.Components.Name"), toggles: componentToggles(layout.components, fitHidden), fitNote: fitNote(fitHidden) },
+        details: detailsChoice(layout),
+        columns: segmented("columns", TRAY_COLUMN_CHOICES, layout.columns, (value) => String(value)),
         reset: { label: text("Layout.ResetPosition"), tooltip: buildTooltip({ title: text("Layout.ResetPosition"), subtitle: text("Layout.ResetPositionHint") }) },
+    };
+}
+
+/**
+ * The windowed HUD's Layout panel. Choices that only make sense on the map (orientation,
+ * alignment, tray columns, Reset position) are left out and keep their saved values. The Actions
+ * component is left out too: the window always needs a way to change trays.
+ * @param {object} layout - From getLayout.
+ * @param {string} conditionDisplay - The Condition icons choice (CONDITION_DISPLAY).
+ * @param {object} options
+ * @param {boolean} options.narrow - Whether the window has no room for a details area, and shows
+ *   its utilities here.
+ * @returns {object}
+ */
+export function buildWindowLayoutPanel(layout, conditionDisplay, { narrow }) {
+    const toggles = componentToggles(layout.components, []).filter(({ id }) => id !== COMPONENT.actions.id);
+    const touch = layout.touchSize ? TOUCH_SIZE.on : TOUCH_SIZE.off;
+    return {
+        title: text(narrow ? "Window.More" : "Layout.Title"),
+        ...sharedChoices(layout, conditionDisplay),
+        components: { label: text("Layout.Components.Name"), toggles, fitNote: "" },
+        details: narrow ? null : detailsChoice(layout),
+        touchSize: segmented("touchSize", Object.values(TOUCH_SIZE), touch, (value) => text(`Layout.TouchSize.${value}`)),
+        showUtilities: narrow && layout.components.utilities,
     };
 }
 

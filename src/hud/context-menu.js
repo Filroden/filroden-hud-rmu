@@ -5,6 +5,8 @@
  *   - Move earlier and Move later (a quick action in the bar);
  *   - Equip or Unequip, and Open Item, for an element made from one of the actor's items (an
  *     attack tile with a weapon, a magic item's section title in the Items tray).
+ *   - Show details, where the HUD has no room to show them as the pointer rests on a tile (the
+ *     windowed HUD when it is small).
  * An element with no entry that applies (an information-only tile) shows no menu.
  *
  * The menu is Foundry's own ContextMenu, so it behaves like every other right-click menu in
@@ -31,6 +33,7 @@ const MENU_ELEMENT_ID = "context-menu";
 
 /** Font Awesome icons of the menu entries (Foundry ships Font Awesome). */
 const MENU_ICON = Object.freeze({
+    details: '<i class="fa-solid fa-circle-info"></i>',
     addQuick: '<i class="fa-solid fa-bolt"></i>',
     removeQuick: '<i class="fa-solid fa-xmark"></i>',
     earlier: '<i class="fa-solid fa-arrow-up"></i>',
@@ -118,11 +121,41 @@ function quickEntries(hud) {
 }
 
 /**
- * The menu's entries: the quick action entries, then the item entries.
+ * The commands that apply to a tile now, for buttons that stand in for the menu where it cannot
+ * be opened (a tile held with a finger).
+ * @param {object} hud
+ * @param {{dataset: object}} target - The tile, or an object with a copy of its data attributes.
+ * @returns {Array<{label: string, run: () => *}>}
+ */
+export function commandsFor(hud, target) {
+    return tileCommands(hud)
+        .filter((entry) => entry.visible(target))
+        .map((entry) => ({ label: game.i18n.localize(entry.label), run: () => entry.onClick(null, target) }));
+}
+
+/**
+ * The menu's entries: Show details, then the commands.
  * @param {object} hud
  * @returns {Array<object>}
  */
 function menuEntries(hud) {
+    return [
+        {
+            label: `${I18N_PREFIX}.Menu.ShowDetails`,
+            icon: MENU_ICON.details,
+            visible: (target) => hud.offersDetails(target),
+            onClick: (_event, target) => hud.showDetailsOf(target),
+        },
+        ...tileCommands(hud),
+    ];
+}
+
+/**
+ * The entries that act on a tile: the quick action entries, then the item entries.
+ * @param {object} hud
+ * @returns {Array<object>}
+ */
+function tileCommands(hud) {
     return [
         ...quickEntries(hud),
         {
@@ -141,7 +174,10 @@ function menuEntries(hud) {
             label: `${I18N_PREFIX}.Menu.OpenItem`,
             icon: MENU_ICON.openItem,
             visible: (target) => Boolean(tileItem(hud, target)),
-            onClick: (_event, target) => openItemSheet(tileItem(hud, target)),
+            onClick: (_event, target) => {
+                openItemSheet(tileItem(hud, target));
+                hud.onOpenedElsewhere();
+            },
         },
     ];
 }
@@ -154,7 +190,7 @@ function menuEntries(hud) {
  * @param {string} themeClasses - The HUD's theme and hue classes, space separated.
  */
 function applyHudLook(menu, themeClasses) {
-    if (!(menu instanceof HTMLElement)) return;
+    if (!menu) return;
     for (const name of [...menu.classList]) {
         if (name.startsWith(THEME_CLASS_PREFIX)) menu.classList.remove(name);
     }
@@ -162,20 +198,21 @@ function applyHudLook(menu, themeClasses) {
 }
 
 /**
- * Watches the page for Foundry's menu element and gives it the HUD's look as soon as it is
+ * Watches a page for Foundry's menu element and gives it the HUD's look as soon as it is
  * added. A MutationObserver's callback runs before the browser next paints, so the menu is
  * never seen in Foundry's own colours first. The watch ends once the menu is found.
+ * @param {Document} page - The page the HUD is in, where Foundry opens the menu.
  * @param {string} themeClasses
  * @returns {MutationObserver}
  */
-function watchForMenu(themeClasses) {
+function watchForMenu(page, themeClasses) {
     const observer = new MutationObserver(() => {
-        const menu = document.getElementById(MENU_ELEMENT_ID);
+        const menu = page.getElementById(MENU_ELEMENT_ID);
         if (!menu) return;
         applyHudLook(menu, themeClasses);
         observer.disconnect();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(page.body, { childList: true, subtree: true });
     return observer;
 }
 
@@ -195,12 +232,13 @@ function hudContextMenuClass(hud) {
         /** @override */
         async render(target, options) {
             const themeClasses = hud.themeClasses();
-            const observer = watchForMenu(themeClasses);
+            const page = target.ownerDocument;
+            const observer = watchForMenu(page, themeClasses);
             try {
                 return await super.render(target, options);
             } finally {
                 observer.disconnect();
-                applyHudLook(this.element ?? document.getElementById(MENU_ELEMENT_ID), themeClasses);
+                applyHudLook(this.element ?? page.getElementById(MENU_ELEMENT_ID), themeClasses);
             }
         }
     };

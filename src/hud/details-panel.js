@@ -14,7 +14,7 @@
 
 import { DETAILS, LOG_PREFIX, MODULE_ID, TEMPLATE } from "../constants.js";
 import { getLayout, updateLayout } from "../settings.js";
-import { buildDetailsView } from "./details-view.js";
+import { buildDetailsView, enrichDescription } from "./details-view.js";
 import { anchorForPanelBox, clampBox, defaultPanelBox, panelBoxForAnchor, scaledSize } from "./placement.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -34,9 +34,6 @@ const SELECTOR = Object.freeze({
     grip: ".fhud-rmu-details-grip",
     sidebar: "#sidebar",
 });
-
-/** How Foundry enriches the descriptions: as the system's sheets do, so links and inline rolls work. */
-const ENRICH_OPTIONS = Object.freeze({ secrets: false, documents: true, rolls: true });
 
 /**
  * Pixels in one rem, read from the document's root font size.
@@ -61,21 +58,6 @@ function viewportSize() {
 function sidebarLeft() {
     const rect = document.querySelector(SELECTOR.sidebar)?.getBoundingClientRect();
     return rect && rect.width > 0 ? rect.left : null;
-}
-
-/**
- * Enriches a description as Foundry does for a sheet, so content links and inline rolls work.
- * Foundry's own page-wide listeners handle clicks on them. A failure leaves the text as it was.
- * @param {string} html
- * @returns {Promise<string>}
- */
-async function enrich(html) {
-    try {
-        return await foundry.applications.ux.TextEditor.implementation.enrichHTML(html, ENRICH_OPTIONS);
-    } catch (error) {
-        console.warn(`${LOG_PREFIX} A description could not be enriched:`, error);
-        return html;
-    }
 }
 
 export class DetailsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -125,7 +107,7 @@ export class DetailsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     async show(details) {
         const request = ++this.#request;
         const raw = await details.describe();
-        const html = raw ? await enrich(raw) : "";
+        const html = raw ? await enrichDescription(raw) : "";
         if (request !== this.#request) return;
         this.#shown = { title: details.title, subtitle: details.subtitle, html };
         this.#draw();

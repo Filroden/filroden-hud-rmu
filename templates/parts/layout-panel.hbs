@@ -3,7 +3,8 @@
     normal size whatever the HUD's scale (so the scale slider does not change size under the
     pointer). Each control applies its change at once. Segmented controls and toggles carry a
     focus key, so keyboard focus returns to the same control after the panel is drawn again.
-    Hidden while the panel is closed.
+    Hidden while the panel is closed. The windowed HUD uses it too, without the choices that only
+    make sense on the map, and with its utilities while the window is small.
 --}}
 {{#*inline "segmented"}}
     <div class="fhud-rmu-layout-section">
@@ -21,8 +22,18 @@
             <span class="fhud-rmu-tray-title">{{title}}</span>
         </div>
         <div class="fhud-rmu-layout-body">
-            {{> segmented orientation}}
-            {{> segmented alignment}}
+            {{#if showUtilities}}{{#if @root.utilities.length}}
+                <div class="fhud-rmu-layout-section fhud-rmu-layout-utilities" role="toolbar" aria-label="{{@root.labels.utilities}}">
+                    {{#each @root.utilities}}
+                        <button type="button" class="fhud-rmu-toggle{{#if on}} on{{/if}}{{#if missing}} missing{{/if}}" data-action="useUtility" data-utility="{{id}}"{{#if toggle}} aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{/if}}{{#if missing}} aria-disabled="true"{{/if}} data-tooltip="{{tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">
+                            <span class="fhud-rmu-icon {{icon}}" aria-hidden="true"></span><span class="fhud-rmu-toggle-text">{{label}}</span>
+                        </button>
+                    {{/each}}
+                </div>
+            {{/if}}{{/if}}
+            {{> segmented mode}}
+            {{#if orientation}}{{> segmented orientation}}{{/if}}
+            {{#if alignment}}{{> segmented alignment}}{{/if}}
             <div class="fhud-rmu-layout-section">
                 <div class="fhud-rmu-section-title"><span class="fhud-rmu-section-name">{{components.label}}</span></div>
                 <div class="fhud-rmu-toggles" role="group" aria-label="{{components.label}}">
@@ -32,15 +43,22 @@
                 </div>
                 {{#if components.fitNote}}<p class="fhud-rmu-fit-note">{{components.fitNote}}</p>{{/if}}
             </div>
-            <div class="fhud-rmu-layout-pair">
-                {{> segmented columns}}
+            {{#if columns}}
+                <div class="fhud-rmu-layout-pair">
+                    {{> segmented columns}}
+                    {{> segmented details}}
+                </div>
+            {{else if details}}
                 {{> segmented details}}
-            </div>
-            <div class="fhud-rmu-layout-section">
-                {{> "modules/filroden-hud-rmu/templates/parts/range.hbs" scale}}
+            {{/if}}
+            {{#if touchSize}}{{> segmented touchSize}}{{/if}}
+            <div class="fhud-rmu-layout-pair">
+                <div class="fhud-rmu-layout-section">
+                    {{> "modules/filroden-hud-rmu/templates/parts/range.hbs" scale}}
+                </div>
+                {{> segmented hue}}
             </div>
             {{> segmented theme}}
-            {{> segmented hue}}
             <div class="fhud-rmu-layout-section">
                 <div class="fhud-rmu-section-title"><label class="fhud-rmu-section-name" for="fhud-rmu-condition-icons">{{conditionIcons.label}}</label></div>
                 <select class="fhud-rmu-layout-select" id="fhud-rmu-condition-icons" name="conditionIcons">
@@ -49,9 +67,11 @@
                     {{/each}}
                 </select>
             </div>
-            <div class="fhud-rmu-layout-section">
-                <button type="button" class="fhud-rmu-layout-reset" data-action="resetPosition" data-focus-key="reset" data-tooltip="{{reset.tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{reset.label}}</button>
-            </div>
+            {{#if reset}}
+                <div class="fhud-rmu-layout-section">
+                    <button type="button" class="fhud-rmu-layout-reset" data-action="resetPosition" data-focus-key="reset" data-tooltip="{{reset.tooltip}}" data-tooltip-class="{{@root.tooltipClass}}">{{reset.label}}</button>
+                </div>
+            {{/if}}
         </div>
     {{/with}}
 </div>

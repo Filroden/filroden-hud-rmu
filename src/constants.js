@@ -32,6 +32,9 @@ export const TEMPLATE = Object.freeze({
     quick: `${TEMPLATE_ROOT}/parts/quick.hbs`,
     utilities: `${TEMPLATE_ROOT}/parts/utilities.hbs`,
     details: `${TEMPLATE_ROOT}/details-panel.hbs`,
+    description: `${TEMPLATE_ROOT}/parts/description.hbs`,
+    windowBar: `${TEMPLATE_ROOT}/hud-window.hbs`,
+    windowDetails: `${TEMPLATE_ROOT}/parts/window-details.hbs`,
 });
 
 /** RMU actor types the HUD is shown for. Any other type (for example Loot) hides it. */
@@ -73,6 +76,7 @@ export const TRAY = Object.freeze({
         systemKey: "RMU.Terms.Skills",
         icon: "psychology",
         chosenGroup: true,
+        pickerKey: "Tray.ChooseCategory",
         searchable: true,
         filters: ["ranked"],
     },
@@ -151,6 +155,9 @@ export const FAVORITES_ID = "favorites";
  */
 export const CHIP_LIMIT = 18;
 
+/** The same limit in the windowed HUD, whose tray is wider: enough for every Skills category. */
+export const WINDOW_CHIP_LIMIT = 24;
+
 /** Rows of tiles on one page of a paged tray section, whatever the number of columns. */
 export const ROWS_PER_PAGE = 6;
 
@@ -205,6 +212,22 @@ export const DETAILS = Object.freeze({ hoverDelayMs: 250, topRem: 1, sidebarGapR
 
 /** The Layout panel's choices for the Details panel (saved as `layout.details.open`). */
 export const DETAILS_VISIBILITY = Object.freeze({ hidden: "hidden", shown: "shown" });
+
+/** Where the HUD is shown (the Layout panel's Show the HUD): on the map, or in a window. */
+export const HUD_MODE = Object.freeze({ map: "map", window: "window" });
+
+/**
+ * The windowed HUD: its size the first time it opens (pixels), the wait after it is moved or
+ * resized before its place is saved, or its tray is drawn again to fit, and how long its short
+ * message shows while it is detached.
+ */
+export const HUD_WINDOW = Object.freeze({ width: 900, height: 700, saveDelayMs: 500, fitDelayMs: 50, messageMs: 5000 });
+
+/** The id of the windowed HUD's own tray, which shows the quick actions where the bar has no room for them. */
+export const QUICK_TRAY_ID = "quick";
+
+/** The Layout panel's choices for Touch size (saved as `layout.touchSize`). */
+export const TOUCH_SIZE = Object.freeze({ off: "off", on: "on" });
 
 /** The data type a dragged tile carries, so only the HUD's own drop target accepts it. */
 export const DRAG_TYPE = "application/x-filroden-hud-rmu-tile";
